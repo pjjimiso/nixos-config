@@ -40,11 +40,11 @@
     "corp-dotfiles": {
       "flake": false,
       "locked": {
-        "lastModified": 1795562756,
-        "narHash": "sha256-ahkSvztt4dHLWvRoZnTjh/owKCqu9e/582pMD9595jM=",
+        "lastModified": 1796402866,
+        "narHash": "sha256-EnY5YdjTMWq+xazefEpDDIA3G5vjOxYPLeKU4pJKmDM=",
         "ref": "refs/heads/main",
-        "rev": "eef6592e9b650ce8f3c52dd5660fa17e2a157ba0",
-        "revCount": 2,
+        "rev": "c5f518e31253c6cfb3f0ade8c118d8dbdc930ca3",
+        "revCount": 3,
         "type": "git",
         "url": "ssh://git@mfg-github.mfg.intel.com/pjjimiso/dotfiles.git"
       },
