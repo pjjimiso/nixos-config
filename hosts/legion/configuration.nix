@@ -182,13 +182,13 @@ in
 
   services.flatpak.enable = true;
 
-  # Remap the Razer Naga Chroma's 12-button side pad to numpad keys.
-  # Scoped to the Naga's USB ID (1532:0053) and leaves the real keyboard
-  # number row untouched.
+  # Remap the Razer Naga's 12-button side pad to numpad keys.
+  # Scoped to the Naga USB IDs (Chroma 1532:0053, V2 HyperSpeed dongle
+  # 1532:00b4) and leaves the real keyboard number row untouched.
   services.keyd = {
     enable = true;
     keyboards.naga = {
-      ids = [ "1532:0053" ];
+      ids = [ "k:1532:0053" "k:1532:00b4" ];
       settings.main = {
         "1" = "kp1";
         "2" = "kp2";
