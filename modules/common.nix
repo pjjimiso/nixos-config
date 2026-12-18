@@ -36,7 +36,7 @@
       # instead, packaged from npm in pkgs/opencode.nix.
       opencode = final.callPackage ../pkgs/opencode.nix { };
 
-      # handy (offline speech-to-text) isn't packaged in 25.05; take it from unstable.
+      # Get packages from unstable if they aren't in 25.05
       handy = inputs.nixpkgs-unstable.legacyPackages.${final.system}.handy;
     })
   ];

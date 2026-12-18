@@ -4,7 +4,7 @@
 # @opencode-ai/cli was the pre-release beta) rather than nixpkgs' opencode-ai.
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "opencode";
-  version = "2.3.2";
+  version = "2.6.4";
 
   # The @opencode/cli wrapper package only selects a platform package via
   # optionalDependencies; the platform package is just package.json plus a single
@@ -12,7 +12,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   src = fetchurl {
     url = "https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-${finalAttrs.version}.tgz";
     #   curl -s https://registry.npmjs.org/@opencode/cli-linux-x64/<version> | jq -r .dist.integrity
-    hash = "sha512-E9txUc4fNtvuEQUiEx84h4/bd/LJZcAHdIu0yfZRP8KDVP79WhzhEd7BTckJUyvWUc58ZP/o+nfgcnTQnvfJgw==";
+    hash = "sha512-HN/a2dY8YmULNDTHm13A322DFUSpI8/XmQs2oZeRTiTsiIuJf8fRfhf+tJBq555Ez9YuqMoMBjHUBMIcwUCk+Q==";
   };
 
   nativeBuildInputs = [ patchelf makeBinaryWrapper ];
@@ -38,6 +38,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # that preserves the trial's sessions and leaves both v1 files untouched. A bare
     # filename resolves inside the data dir.
     # Add Ctrl+N to the default newline keys while keeping each host's cli.json writable.
+    # Nix store is read-only; self-update can't work. Bump version/hash by hand.
     makeBinaryWrapper $out/libexec/opencode/opencode $out/bin/opencode \
       --prefix PATH : ${lib.makeBinPath [ ripgrep ]} \
       --set OPENCODE_DISABLE_AUTOUPDATE true \
