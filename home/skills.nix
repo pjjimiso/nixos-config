@@ -1,4 +1,4 @@
-{ config, lib, pkgs, inputs, corporate ? false, ... }:
+{ config, lib, pkgs, inputs, corporate ? false, nixos ? true, ... }:
 
 # Agent skills, installed globally so every project on every machine sees them.
 #
@@ -18,6 +18,8 @@
 #     directory is auto-discovered.
 #
 # Skills that should only exist on the corp network go in `corporateSkills`.
+# elastic-agent's skills are linked from its clone (see ./elastic-agent.nix) by
+# `elasticAgentSkills`.
 let
   # name -> source for every skill subdirectory of `dir` (README.md etc. ignored).
   skillsIn = dir:
@@ -44,7 +46,14 @@ let
 
   localSkills = lib.optionalAttrs (builtins.pathExists ./skills) (skillsIn ./skills);
 
-  allSkills = mattpocockSkills // extraSkills // corporateSkills // localSkills;
+  # Out-of-store links into the elastic-agent clone, so they follow its checkout.
+  elasticAgentSkills = lib.optionalAttrs (corporate && nixos)
+    (lib.genAttrs [ "elastic-triage" "query-lamas" ] (name:
+      config.lib.file.mkOutOfStoreSymlink
+        "${config.home.sessionVariables.ELASTIC_AGENT_DIR}/skills/${name}"));
+
+  allSkills = mattpocockSkills // extraSkills // corporateSkills // localSkills
+    // elasticAgentSkills;
 
   agentsDir = "${config.home.homeDirectory}/.agents/skills";
 in

@@ -13,7 +13,7 @@ let
   };
 in
 {
-  imports = [ ./skills.nix ./opencode.nix ];
+  imports = [ ./skills.nix ./opencode.nix ./elastic-agent.nix ];
 
   # Fixes XDG_DATA_DIRS, locales, etc. on non-NixOS distros
   targets.genericLinux.enable = !nixos;
@@ -124,12 +124,6 @@ in
   xdg.configFile."opencode/agents" = {
     source = ./opencode/agents;
     recursive = true;
-  };
-
-  # Elastic agent and MCP servers live in ~/Projects/agents/elastic
-  xdg.configFile."opencode/agents/elastic.md" = lib.mkIf corporate {
-    source = config.lib.file.mkOutOfStoreSymlink
-      "${config.home.homeDirectory}/Projects/agents/elastic/agent.md";
   };
 
   # Corp ssh config comes from flake input `corp-dotfiles`
