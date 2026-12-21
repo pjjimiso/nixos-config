@@ -11,6 +11,10 @@
 
   users.users.pjjimiso.extraGroups = [ "docker" ];
 
+  # Rootless podman (and /etc/containers/policy.json) for elastic-agent's Cluster
+  # MCP servers; see home/elastic-agent.nix.
+  virtualisation.podman.enable = true;
+
   # Lingering starts user@1000.service at boot and creates the runtime dir which this
   # config relies on. Without it, sometimes /run/user/1000 doesn't get created at boot 
   # and things writing to XDG_RUNTIME_DIR fail until the user logs in.
