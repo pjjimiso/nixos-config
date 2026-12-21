@@ -5,6 +5,13 @@
 #   gui       -> false on a headless machine
 { pkgs, lib, config, inputs, corporate ? false, nixos ? true, gui ? true, ... }:
 
+let
+  corporateProxy = {
+    http_proxy = "http://proxy-chain.intel.com:912";
+    https_proxy = "http://proxy-chain.intel.com:912";
+    no_proxy = "127.0.0.1,localhost,intel.com";
+  };
+in
 {
   imports = [ ./skills.nix ./opencode.nix ];
 
@@ -36,9 +43,13 @@
     };
     Service = {
       Type = "oneshot";
+      # Session variables don't reach systemd user services
+      Environment = lib.optionals corporate
+        (lib.mapAttrsToList (name: value: "${name}=${value}") corporateProxy);
+      # Without --hostname, gh picks the only logged-in host, e.g. mfg-github
       ExecStart = pkgs.writeShellScript "gh-auth" ''
-        if ! ${pkgs.gh}/bin/gh auth status &>/dev/null; then
-          ${pkgs.gh}/bin/gh auth login --with-token < ${config.sops.secrets.github_pat.path}
+        if ! ${pkgs.gh}/bin/gh auth status --hostname github.com &>/dev/null; then
+          ${pkgs.gh}/bin/gh auth login --hostname github.com --with-token < ${config.sops.secrets.github_pat.path}
         fi
       '';
       RemainAfterExit = true;
@@ -333,10 +344,6 @@
       # drive Claude Code.
       NPM_CONFIG_PREFIX = "${config.home.homeDirectory}/.npm-global";
     }
-    (lib.mkIf corporate {
-      http_proxy = "http://proxy-chain.intel.com:912";
-      https_proxy = "http://proxy-chain.intel.com:912";
-      no_proxy = "127.0.0.1,localhost,intel.com";
-    })
+    (lib.mkIf corporate corporateProxy)
   ];
 }
