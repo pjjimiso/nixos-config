@@ -82,21 +82,90 @@ the first rebuild.
 
 ### Non-NixOS machines (standalone home-manager)
 
-First, install Nix and home-manager, then clone this repo:
+Profiles: `corporate-rhel` (headless corporate RHEL VM), `corporate` and
+`personal`. home-manager doesn't need to be installed; `nix run` fetches it.
+
+#### Corporate RHEL
+
+One-time setup, in order:
+
+1. Install Nix (multi-user) through the proxy:
+
+   ```bash
+   export http_proxy=http://proxy-chain.intel.com:912 https_proxy=http://proxy-chain.intel.com:912
+   sh <(curl -L https://nixos.org/nix/install) --daemon
+   ```
+
+2. Give the Nix daemon the proxy (`sudo systemctl edit nix-daemon`), then
+   `sudo systemctl restart nix-daemon`:
+
+   ```ini
+   [Service]
+   Environment=http_proxy=http://proxy-chain.intel.com:912
+   Environment=https_proxy=http://proxy-chain.intel.com:912
+   Environment=no_proxy=localhost,127.0.0.1,intel.com
+   ```
+
+3. Enable flakes:
+
+   ```bash
+   mkdir -p ~/.config/nix
+   echo "experimental-features = nix-command flakes" >> ~/.config/nix/nix.conf
+   ```
+
+4. Clone this repo to `~/nixos-config`:
+
+   ```bash
+   nix shell nixpkgs#git --command git clone https://github.com/pjjimiso/nixos-config ~/nixos-config
+   ```
+
+5. Copy sops-nix age key from a machine that has it so we can decrypt the Github PAT:
+
+   ```bash
+   mkdir -p ~/.config/sops/age
+   scp -r ~/.config/sops <user>@<host>:~/.config/
+   chmod 700 ~/.config/sops ~/.config/sops/age
+   chmod 600 ~/.config/sops/age/keys.txt
+   ```
+
+6. Put the m365 skill zip in the Nix store. RHEL doesn't trust the Intel root
+   CAs mfg-github is signed with, and home-manager only sets `SSL_CERT_FILE` once
+   it's installed, so we have to build the CA bundle by hand for this step:
+
+   ```bash
+   export SSL_CERT_FILE=$(nix-build --no-out-link -E 'let pkgs = import (builtins.getFlake (toString ~/nixos-config)).inputs.nixpkgs {}; in pkgs.cacert.override { extraCertificateFiles = pkgs.callPackage ~/nixos-config/pkgs/intel-root-cas.nix {}; }')/etc/ssl/certs/ca-bundle.crt
+   nix shell nixpkgs#gh --command gh auth login --hostname mfg-github.mfg.intel.com
+   cd ~/nixos-config
+   # the pinned tag, from pkgs/m365-skill.json
+   tag=v$(nix eval --impure --raw --expr '(builtins.fromJSON (builtins.readFile ./pkgs/m365-skill.json)).version')
+   nix shell nixpkgs#gh --command ./scripts/update-m365-skill.sh "$tag"
+   ```
+
+7. Remove anything installed with `nix profile` that home-manager also
+   installs (e.g. `gh`), or activation fails with a file conflict:
+
+   ```bash
+   nix profile list
+   nix profile remove gh
+   ```
+
+Then apply the profile (`-b backup` moves aside the existing `~/.bashrc` etc.):
 
 ```bash
-git clone https://github.com/pjjimiso/nixos-config ~/.config/nixos-config
-cd ~/.config/nixos-config
+nix run home-manager/release-25.05 -- switch --flake ~/nixos-config#corporate-rhel -b backup
 ```
 
-Apply the appropriate profile:
+Open a new shell to pick up the session variables (proxy, CA bundle). Later
+switches only need that last command.
+
+#### Other profiles
 
 ```bash
 # Corp network
-home-manager switch --flake .#corporate
+nix run home-manager/release-25.05 -- switch --flake ~/nixos-config#corporate -b backup
 
 # Personal/home network
-home-manager switch --flake .#personal
+nix run home-manager/release-25.05 -- switch --flake ~/nixos-config#personal -b backup
 ```
 
 ### Restricted machines (no Nix available)
