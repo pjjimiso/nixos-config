@@ -209,12 +209,15 @@ in
       };
     };
 
-  home.activation.installTpm = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  # After linkGeneration so tmux.conf (which declares the plugins) is in place on a fresh
+  # machine. TPM shells out to tmux, git and awk, which aren't on the activation PATH.
+  home.activation.installTpm = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     if [ ! -d "$HOME/.tmux/plugins/tpm" ]; then
       ${pkgs.git}/bin/git clone https://github.com/tmux-plugins/tpm \
         "$HOME/.tmux/plugins/tpm"
     fi
-    "$HOME/.tmux/plugins/tpm/bin/install_plugins" || true
+    PATH="${lib.makeBinPath [ pkgs.tmux pkgs.git pkgs.gawk ]}:$PATH" \
+      "$HOME/.tmux/plugins/tpm/bin/install_plugins" || true
   '';
 
   home.file.".local/bin/tmux-kill-session.sh" = {
