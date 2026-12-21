@@ -345,5 +345,19 @@ in
       NPM_CONFIG_PREFIX = "${config.home.homeDirectory}/.npm-global";
     }
     (lib.mkIf corporate corporateProxy)
+    # A non-NixOS host's trust store may lack the Intel root CAs (and fixing it there
+    # needs root), so point TLS clients at a Mozilla bundle with them added.
+    (lib.mkIf (corporate && !nixos) (
+      let
+        bundle = "${pkgs.cacert.override {
+          extraCertificateFiles = pkgs.callPackage ../pkgs/intel-root-cas.nix { };
+        }}/etc/ssl/certs/ca-bundle.crt";
+      in {
+        SSL_CERT_FILE = bundle;
+        NIX_SSL_CERT_FILE = bundle;
+        REQUESTS_CA_BUNDLE = bundle;
+        NODE_EXTRA_CA_CERTS = bundle;
+      }
+    ))
   ];
 }
