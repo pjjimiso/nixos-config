@@ -117,7 +117,7 @@ in
   };
 
   home-manager.useGlobalPkgs = true;
-  home-manager.extraSpecialArgs = { inherit inputs; corporate = false; };
+  home-manager.extraSpecialArgs = { inherit inputs; corporate = false; nixos = true; gui = true; };
   home-manager.backupFileExtension = ".bak";
   home-manager.users.pjjimiso = {
     imports = [ ../../home/default.nix ];

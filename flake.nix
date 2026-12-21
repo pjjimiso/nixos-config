@@ -79,7 +79,7 @@
     homeConfigurations = {
       corporate = home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
-        extraSpecialArgs = { inherit inputs; corporate = true; };
+        extraSpecialArgs = { inherit inputs; corporate = true; nixos = true; gui = true; };
         modules = [ 
             sops-nix.homeManagerModules.sops ./home/default.nix 
             nix-index-database.homeModules.default 
@@ -87,10 +87,19 @@
       };
       personal = home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
-        extraSpecialArgs = { inherit inputs; corporate = false; };
+        extraSpecialArgs = { inherit inputs; corporate = false; nixos = true; gui = true; };
         modules = [ 
             sops-nix.homeManagerModules.sops ./home/default.nix 
-            nix-index-database.homeModules.default 
+            nix-index-database.homeModules.default
+        ];
+      };
+      # Headless corporate RHEL VM (Nix installed on a non-NixOS host)
+      corporate-rhel = home-manager.lib.homeManagerConfiguration {
+        inherit pkgs;
+        extraSpecialArgs = { inherit inputs; corporate = true; nixos = false; gui = false; };
+        modules = [
+            sops-nix.homeManagerModules.sops ./home/default.nix
+            nix-index-database.homeModules.default
         ];
       };
     };

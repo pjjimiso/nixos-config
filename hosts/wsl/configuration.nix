@@ -19,7 +19,7 @@
   networking.proxy.default = "http://proxy-chain.intel.com:912";
   networking.proxy.noProxy = "127.0.0.1,localhost,intel.com";
 
-  home-manager.extraSpecialArgs = { inherit inputs; corporate = true; };
+  home-manager.extraSpecialArgs = { inherit inputs; corporate = true; nixos = true; gui = true; };
   home-manager.useGlobalPkgs = true;
 
   # Intel root CAs, fetched from Intel's public PKI repository at build time

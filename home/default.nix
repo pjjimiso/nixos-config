@@ -1,7 +1,15 @@
-{ pkgs, lib, config, inputs, corporate ? false, ... }:
+# Flags (set via extraSpecialArgs; every config must pass all three --
+# the module system ignores `? default` for missing args):
+#   corporate -> Intel network: proxy, corp ssh config, corp MCP servers/skills
+#   nixos     -> false on a non-NixOS host with standalone Nix (e.g. RHEL)
+#   gui       -> false on a headless machine
+{ pkgs, lib, config, inputs, corporate ? false, nixos ? true, gui ? true, ... }:
 
 {
   imports = [ ./skills.nix ./opencode.nix ];
+
+  # Fixes XDG_DATA_DIRS, locales, etc. on non-NixOS distros
+  targets.genericLinux.enable = !nixos;
 
   home.username = "pjjimiso";
   home.homeDirectory = "/home/pjjimiso";
@@ -64,7 +72,6 @@
     bat
     uv
     bitwarden-cli
-    bitwarden
     inputs.claude-code.packages.${pkgs.system}.default
     # Claude Code status line built by pkgs/ccstatusline.nix
     (pkgs.callPackage ../pkgs/ccstatusline.nix { })
@@ -76,6 +83,19 @@
     pyright # Python LSP
     util-linux # script provides the pseudo-terminal used by bootdev_run
     (pkgs.callPackage ../pkgs/bootdev.nix { src = inputs.bootdev-src; })
+  ] ++ lib.optionals gui [
+    bitwarden
+  ] ++ lib.optionals (!nixos) [
+    # NixOS hosts get these from modules/common.nix
+    gcc
+    gnumake
+    go
+    python3
+    ripgrep
+    fd
+    fzf
+    jq
+    comma
   ];
 
   # Opencode V2
@@ -121,9 +141,17 @@
 
   # opencode still writes package.json and node_modules into this directory itself
   home.file.".config/opencode/opencode.jsonc".source =
-    (pkgs.formats.json { }).generate "opencode.jsonc" {
+    (pkgs.formats.json { }).generate "opencode.jsonc" ({
       "$schema" = "https://opencode.ai/config.json";
-    };
+    } // lib.optionalAttrs corporate {
+      # Xymon MCP server, built in place from ~/Projects/rosetta
+      mcp.rosetta = {
+        type = "local";
+        command = [ "${config.home.homeDirectory}/Projects/rosetta/rosetta" ];
+        enabled = true;
+        environment.ROSETTA_XYMON_HOST = "xymon.intel.com";
+      };
+    });
 
   # ccstatusline's widget layout - the `statusLine` command lives in
   # ~/.claude/settings.json
@@ -214,7 +242,7 @@
   };
 
   programs.ghostty = {
-    enable = true;
+    enable = gui;
     settings = {
       theme = "tokyonight_night";
       keybind = "shift+insert=paste_from_clipboard";
