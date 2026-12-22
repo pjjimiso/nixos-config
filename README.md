@@ -80,19 +80,20 @@ sudo nixos-rebuild switch --flake .#wsl
 On a fresh machine, run it with the pinned tag (see `pkgs/m365-skill.json`) before
 the first rebuild.
 
-elastic-agent (corporate WSL). `home/elastic-agent.nix` links the `elastic` agent,
-its MCP plugin and skills from a clone; clone it before the first rebuild, then add
-Keys:
+elastic-agent (corporate only). `home/elastic-agent.nix` links the
+`elastic` agent, its MCP plugin and skills from a clone; clone it before the first
+rebuild or switch, then add Keys:
 ```bash
 git clone -b <tag-or-branch> git@mfg-github.mfg.intel.com:pjjimiso/elastic-agent.git ~/Projects/agents/elastic-agent
 cd ~/Projects/agents/elastic-agent && ./create-key.sh <cluster>   # or copy an existing .env in (mode 600)
 ```
-After the rebuild, restart the OpenCode service from a new login shell (not an
-existing tmux session) so it gets `ELASTIC_AGENT_DIR`.
+After the rebuild or switch, restart the OpenCode service from a new login shell
+(not an existing tmux session) so it gets `ELASTIC_AGENT_DIR`. On RHEL the Cluster
+MCP servers use the distro's rootless `podman`.
 
 ### Non-NixOS machines (standalone home-manager)
 
-Profiles: `corporate-rhel` (headless corporate RHEL VM), `corporate` and
+Profiles: `corporate-rhel` (corporate RHEL VM), `corporate` and
 `personal`. home-manager doesn't need to be installed; `nix run` fetches it.
 
 #### Corporate RHEL

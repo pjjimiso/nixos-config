@@ -1,4 +1,4 @@
-{ config, lib, pkgs, inputs, corporate ? false, nixos ? true, ... }:
+{ config, lib, pkgs, inputs, corporate ? false, ... }:
 
 # Agent skills, installed globally so every project on every machine sees them.
 #
@@ -47,7 +47,7 @@ let
   localSkills = lib.optionalAttrs (builtins.pathExists ./skills) (skillsIn ./skills);
 
   # Out-of-store links into the elastic-agent clone, so they follow its checkout.
-  elasticAgentSkills = lib.optionalAttrs (corporate && nixos)
+  elasticAgentSkills = lib.optionalAttrs corporate
     (lib.genAttrs [ "elastic-triage" "query-lamas" ] (name:
       config.lib.file.mkOutOfStoreSymlink
         "${config.home.sessionVariables.ELASTIC_AGENT_DIR}/skills/${name}"));
