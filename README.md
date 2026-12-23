@@ -87,9 +87,8 @@ rebuild or switch, then add Keys:
 git clone -b <tag-or-branch> git@mfg-github.mfg.intel.com:pjjimiso/elastic-agent.git ~/Projects/agents/elastic-agent
 cd ~/Projects/agents/elastic-agent && ./create-key.sh <cluster>   # or copy an existing .env in (mode 600)
 ```
-After the rebuild or switch, restart the OpenCode service from a new login shell
-(not an existing tmux session) so it gets `ELASTIC_AGENT_DIR`. On RHEL the Cluster
-MCP servers use the distro's rootless `podman`.
+After the rebuild, restart the OpenCode service from a new login shell (not an
+existing tmux session) so it gets `ELASTIC_AGENT_DIR`.
 
 ### Non-NixOS machines (standalone home-manager)
 
