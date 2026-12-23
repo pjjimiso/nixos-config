@@ -52,7 +52,7 @@
 
       # Windows-side launcher for the daily note. Deploys the
       # AutoHotkey v1 script into the Windows Startup folder.
-      # Hotkeys open a Windows Terminal running wsl.
+      # Hotkeys switch the attached tmux client, else open a Windows Terminal tab.
       #   Ctrl+.  -> today    Ctrl+,  -> yesterday    Ctrl+/  -> tomorrow
       home.activation.installDailyNoteHotkey =
         lib.hm.dag.entryAfter [ "writeBoundary" ] ''
@@ -60,7 +60,7 @@
           if [ -d "$startup" ]; then
             cat > "$startup/daily-note.ahk" <<'AHK'
 ; Managed by nixos-config (hosts/wsl/configuration.nix) -- do not edit by hand.
-; Daily-note hotkeys (open in the EXISTING WSL/tmux session):
+; Daily-note hotkeys (switch the attached WSL/tmux client, else open a new tab):
 ;   Ctrl+.  -> today
 ;   Ctrl+,  -> yesterday
 ;   Ctrl+/  -> tomorrow
@@ -72,14 +72,16 @@ return
 
 OpenDaily(day) {
     ; The WSL distro is a singleton, so this hidden call shares the tmux server
-    ; the visible terminal is attached to. "switch" tells the script to redirect
-    ; that client to the chosen day's session instead of opening a new terminal.
-    Run, wsl.exe -d NixOS -- bash -lc "exec ~/.local/bin/daily-note.sh switch %day%" ,, Hide
-    ; Bring the existing terminal forward; if none is open, open one that attaches.
-    if WinExist("ahk_exe WindowsTerminal.exe")
-        WinActivate
-    else
-        Run, wt.exe wsl.exe -d NixOS -- bash -lc "exec ~/.local/bin/daily-note.sh attach %day%"
+    ; the visible terminal is attached to. If a client is attached, "switch"
+    ; redirects it to the chosen day's session and the call exits 0.
+    RunWait, wsl.exe -d NixOS -- bash -lc "tmux list-clients 2>/dev/null | grep -q . && exec ~/.local/bin/daily-note.sh switch %day%" ,, Hide UseErrorLevel
+    if (ErrorLevel = 0) {
+        WinActivate, ahk_exe WindowsTerminal.exe
+        return
+    }
+    ; No attached client: open a tab that attaches, in the most recent window
+    ; (or a new window if none is open).
+    Run, wt.exe -w 0 nt wsl.exe -d NixOS -- bash -lc "exec ~/.local/bin/daily-note.sh attach %day%"
 }
 AHK
         fi

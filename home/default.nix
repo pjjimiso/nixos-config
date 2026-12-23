@@ -263,10 +263,11 @@ in
     enableCompletion = true;
     historyControl = [ "ignoredups" ];
 
-    # Launch tmux on startup
+    # Launch tmux on SSH login only; local shells start plain (use `ta` to attach).
     # Guards:
     #   $- == *i*                 -> interactive shells only.
     #   -t 1                      -> real terminal (skip pipes/scp/etc.).
+    #   -n $SSH_TTY               -> ssh logins only
     #   -z $TMUX                  -> don't nest inside an existing tmux
     #   -z BASH_EXECUTION_STRING  -> skip `bash -lc/-lic '<cmd>'` (i.e. daily-note.sh)
     initExtra = ''
@@ -296,17 +297,26 @@ in
           --prompt "ingest new files in $1"
       }
 
-      # Launch tmux on startup (see guards above). SSH logins (SSH_TTY set) get a
-      # separate server on the `ssh` socket; tmux.conf keys off that socket name to
-      # use prefix C-s, so nested remote sessions don't collide with local C-a.
-      if [[ $- == *i* ]] && [[ -t 1 ]] \
+      # dev: ssh to the dev box and attach its tmux. Inside local tmux, plain ssh
+      # gets the nested `ssh`-socket session (prefix C-s, see below). Outside tmux,
+      # attach the default `main` session (prefix C-a). `bash -lc` loads the login
+      # profile so ~/.nix-profile/bin is on PATH for tmux and its plugins.
+      dev() {
+        if [[ -n "''${TMUX:-}" ]]; then
+          ssh pjjimiso-dev1.ltdauto.intel.com
+        else
+          ssh -t -o RemoteCommand='bash -lc "tmux -2 new-session -A -s main"' \
+            pjjimiso-dev1.ltdauto.intel.com
+        fi
+      }
+
+      # Launch tmux on SSH login (see guards above). It runs a separate server on
+      # the `ssh` socket; tmux.conf keys off that socket name to use prefix C-s,
+      # so nested remote sessions don't collide with local C-a.
+      if [[ $- == *i* ]] && [[ -t 1 ]] && [[ -n "''${SSH_TTY:-}" ]] \
          && [[ -z "''${TMUX:-}" ]] && [[ -z "''${BASH_EXECUTION_STRING:-}" ]] \
          && command -v tmux >/dev/null; then
-        if [[ -n "''${SSH_TTY:-}" ]]; then
-          exec tmux -L ssh new-session -A -s remote
-        else
-          exec tmux new-session -A -s main
-        fi
+        exec tmux -L ssh new-session -A -s remote
       fi
     '';
 
@@ -319,6 +329,7 @@ in
       fgrep   = "fgrep --color=auto";
       egrep   = "egrep --color=auto";
       tmux    = "tmux -2";
+      ta      = "tmux -2 new-session -A -s main";
       python  = "python3";
       bdshell = "nix shell $HOME/nixos-config#bootdev";
       ansible_2_8 = "nix-shell -p ansible -I nixpkgs=https://github.com/NixOS/nixpkgs/archive/nixos-19.09.tar.gz";
