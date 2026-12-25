@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
-# daily-note.sh — Open today's daily note in nvim inside a dedicated tmux session,
-# creating today's note from the shared template if it doesn't already exist.
+# Open the requested day's note in nvim, creating it from the shared template
+# if it doesn't already exist. Desktop shortcuts and the picker both use this.
 #
-# The note body comes from ONE template file that Obsidian's Daily Notes plugin
-# also points at ($VAULT_DIR/_templates/daily.md). Because it lives inside the
-# vault it syncs to the phone, so a note created here and a note created by
-# tapping "today's daily note" in Obsidian start from identical content.
+# The note body comes from Obsidian's Daily Notes template ($VAULT_DIR/_templates/daily.md).
 #
 # This script is environment-agnostic: it assumes only that it is running in a
 # terminal with nvim + tmux on PATH.
@@ -23,27 +20,21 @@ TEMPLATE_FILE="${PJ_DAILY_TEMPLATE:-$VAULT_DIR/_templates/daily.md}"
 mode="${1:-attach}"
 
 # Which day's note to open: today (default), yesterday, tomorrow, or anything
-# else GNU `date -d` understands (e.g. "-2 days", "2026-12-25"). Keeping the
-# relative-date logic here means every launcher (Legion dconf, the WSL Ctrl+. /
-# Ctrl+, / Ctrl+/ hotkeys) shares one definition of "yesterday".
+# else GNU `date -d` understands (e.g. "-2 days", "2026-12-25").
 day="${2:-today}"
 
 target="$(date -d "$day" +%F)"            # e.g. 2026-06-13
 note_path="${NOTES_DIR}/${target}.md"
 
-# Session will share the same name as the daily note
-SESSION="${DAILY_NOTE_SESSION:-daily-${target}}"
+SESSION="daily-${target}"
 
 mkdir -p "$NOTES_DIR"
 
-# Renders the shared daily-note template file that Obsidian uses, so a note
-# created here or in Obsidian are identical.
 render_template() {
   cat -- "$TEMPLATE_FILE"
 }
 
-# Built-in fallback, used only if the template file is missing (e.g. before the
-# vault has synced to this machine). Mirrors the original hardcoded format.
+# Fallback only used if the template file is missing
 default_template() {
   cat <<'EOF'
 ## Focus Item
@@ -79,8 +70,7 @@ if ! tmux has-session -t "=${SESSION}" 2>/dev/null; then
 fi
 
 # Decide how to surface the session:
-#   - inside tmux already, or explicit "switch" mode -> redirect the current
-#     client (attach would error on nesting / there's no new terminal to fill).
+#   - inside tmux already, or explicit "switch" mode -> redirect the current client
 #   - otherwise -> attach in the terminal this invocation owns.
 if [ -n "${TMUX:-}" ] || [ "$mode" = "switch" ]; then
   exec tmux switch-client -t "=${SESSION}"

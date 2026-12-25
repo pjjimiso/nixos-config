@@ -13,7 +13,12 @@ let
   };
 in
 {
-  imports = [ ./skills.nix ./opencode.nix ./elastic-agent.nix ];
+  imports = [
+    ./skills.nix
+    ./opencode.nix
+    ./elastic-agent.nix
+    ./daily-notes.nix
+  ];
 
   # Fixes XDG_DATA_DIRS, locales, etc. on non-NixOS distros
   targets.genericLinux.enable = !nixos;
@@ -236,16 +241,6 @@ in
 
   home.file.".local/bin/tmux-note-name-finder.sh" = {
     source = ./tmux/tmux-note-name-finder.sh;
-    executable = true;
-  };
-
-  home.file.".local/bin/daily-note.sh" = {
-    source = ./tmux/daily-note.sh;
-    executable = true;
-  };
-
-  home.file.".local/bin/tmux-daily-finder.sh" = {
-    source = ./tmux/tmux-daily-finder.sh;
     executable = true;
   };
 
