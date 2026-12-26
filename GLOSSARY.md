@@ -1,8 +1,16 @@
-# Daily notes
+# NixOS configuration
 
-Desktop shortcuts and the daily-note picker open the same workspace for a given date.
+Hosts share user settings across operating systems and desktop environments.
 
 ## Language
+
+### Hosts
+
+**Environment**: The corporate or personal context in which a machine is used. Either environment can run on NixOS or another Linux distribution, with or without a desktop.
+
+**Host**: A particular machine or Linux instance, such as the Legion laptop, the WSL installation or the RHEL VM.
+
+### Daily notes
 
 **Daily note**: The journal entry for one calendar date.
 

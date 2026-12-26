@@ -10,7 +10,8 @@ nixos-config/
 ├── modules/
 │   └── common.nix                # Shared system packages and Nix settings
 ├── home/
-│   └── default.nix               # Shared home-manager config (dotfiles, env)
+│   ├── default.nix               # Shared Home Manager settings and imports
+│   └── packages.nix              # Personal tools shared by all hosts
 └── hosts/
     ├── wsl/
     │   └── configuration.nix     # NixOS WSL (corporate network)
@@ -19,13 +20,26 @@ nixos-config/
         └── hardware.nix          # Hardware-specific config (generated on device)
 ```
 
-## Hosts
+## Environments and hosts
 
-| Host | Description |
-|------|-------------|
-| `wsl` | NixOS-WSL (Corporate proxy) |
-| `legion` | Lenovo Legion running NixOS with Cinnamon |
+Each flake configuration is named after a machine or installation. Three
+independent flags describe its Home Manager environment:
 
+- `corporate`: enable work settings such as the proxy, SSH config and corporate tools.
+- `nixos`: use NixOS integration or, when false, generic Linux integration.
+- `gui`: include desktop applications or run headless.
+
+| Host | Machine or installation | `corporate` | `nixos` | `gui` |
+|------|-------------------------|-------------|---------|-------|
+| `legion` | Lenovo Legion with Cinnamon | false | true | true |
+| `wsl` | NixOS on WSL | true | true | true |
+| `rhel-vm` | Headless RHEL VM | true | false | false |
+
+NixOS hosts pass these flags in `hosts/<host>/configuration.nix`.
+The RHEL VM uses standalone Home Manager and sets them in `flake.nix`.
+
+Home Manager installs GCC, GNU Make, Go, Python 3, ripgrep, fd, fzf, jq and
+comma for `pjjimiso` on all three hosts.
 
 ## Bootstrap New Machine
 After installing NixOS, clone the repo
@@ -90,12 +104,7 @@ cd ~/Projects/agents/elastic-agent && ./create-key.sh <cluster>   # or copy an e
 After the rebuild, restart the OpenCode service from a new login shell (not an
 existing tmux session) so it gets `ELASTIC_AGENT_DIR`.
 
-### Non-NixOS machines (standalone home-manager)
-
-Profiles: `corporate-rhel` (corporate RHEL VM), `corporate` and
-`personal`. home-manager doesn't need to be installed; `nix run` fetches it.
-
-#### Corporate RHEL
+### RHEL VM (standalone Home Manager)
 
 One-time setup, in order:
 
@@ -162,21 +171,11 @@ One-time setup, in order:
 Then apply the profile (`-b backup` moves aside the existing `~/.bashrc` etc.):
 
 ```bash
-nix run home-manager/release-25.05 -- switch --flake ~/nixos-config#corporate-rhel -b backup
+nix run home-manager/release-25.05 -- switch --flake ~/nixos-config#rhel-vm -b backup
 ```
 
 Open a new shell to pick up the session variables (proxy, CA bundle). Later
 switches only need that last command.
-
-#### Other profiles
-
-```bash
-# Corp network
-nix run home-manager/release-25.05 -- switch --flake ~/nixos-config#corporate -b backup
-
-# Personal/home network
-nix run home-manager/release-25.05 -- switch --flake ~/nixos-config#personal -b backup
-```
 
 ### Restricted machines (no Nix available)
 

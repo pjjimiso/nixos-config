@@ -1,3 +1,8 @@
+## Flake configurations
+- Name `nixosConfigurations` and `homeConfigurations` outputs after actual
+  machines or installations. Set `corporate`, `nixos` and `gui` independently
+  for each host.
+
 ## NixOS
 - Shared system settings go in `modules/common.nix`.
 - Host-specific system settings go in `hosts/<host>/configuration.nix`.
@@ -66,7 +71,7 @@ Enable the module in `hosts/legion/configuration.nix`:
   affected flake output. For shared changes, check all hosts and profiles
   that use the changed code. Examples:
   - NixOS: `nix eval --raw .#nixosConfigurations.legion.config.system.build.toplevel.drvPath`
-  - Standalone Home Manager: `nix eval --raw .#homeConfigurations.personal.activationPackage.drvPath`
+  - Standalone Home Manager: `nix eval --raw .#homeConfigurations.rhel-vm.activationPackage.drvPath`
   - Package: `nix eval --raw .#packages.x86_64-linux.bootdev.drvPath`
 - Report any failed or skipped checks. `nix eval` verifies evaluation;
   use `nix build` to confirm a build succeeds.

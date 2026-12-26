@@ -3,18 +3,9 @@
 {
   environment.systemPackages = with pkgs; [
     vim
-    gcc
-    gnumake # avante.nvim's build step downloads prebuilt Rust libs via make
-    go
-    python3
-    ripgrep
-    fd
-    fzf
     xclip
     chromium
-    comma
     obsidian
-    jq
     handy
   ];
 

@@ -14,6 +14,7 @@ let
 in
 {
   imports = [
+    ./packages.nix
     ./skills.nix
     ./opencode.nix
     ./elastic-agent.nix
@@ -76,43 +77,6 @@ in
       http.sslverify = "false";
     };
   };
-
-  # Home-manager packages
-  home.packages = with pkgs; [
-    tmux
-    tmuxinator
-    neovim
-    bash-completion
-    gh
-    btop
-    bat
-    uv
-    bitwarden-cli
-    inputs.claude-code.packages.${pkgs.system}.default
-    # Claude Code status line built by pkgs/ccstatusline.nix
-    (pkgs.callPackage ../pkgs/ccstatusline.nix { })
-    inputs.liftoff.packages.x86_64-linux.default
-    nodejs # needed for github copilot
-    unzip # needed for stylua
-    lua-language-server # Lua LSP
-    stylua # Lua formatter
-    pyright # Python LSP
-    util-linux # script provides the pseudo-terminal used by bootdev_run
-    (pkgs.callPackage ../pkgs/bootdev.nix { src = inputs.bootdev-src; })
-  ] ++ lib.optionals gui [
-    bitwarden
-  ] ++ lib.optionals (!nixos) [
-    # NixOS hosts get these from modules/common.nix
-    gcc
-    gnumake
-    go
-    python3
-    ripgrep
-    fd
-    fzf
-    jq
-    comma
-  ];
 
   # Opencode V2
   programs.opencode = {
