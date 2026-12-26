@@ -51,6 +51,17 @@
   outputs = { self, nixpkgs, home-manager, nixos-wsl, nixos-hardware, sops-nix, liftoff, nix-index-database, ... }@inputs:
   let
     pkgs = nixpkgs.legacyPackages.x86_64-linux;
+
+    # Shared by every headless corporate RHEL VM
+    rhel-vm = home-manager.lib.homeManagerConfiguration {
+      inherit pkgs;
+      extraSpecialArgs = { inherit inputs; corporate = true; nixos = false; gui = false; };
+      modules = [
+        sops-nix.homeManagerModules.sops
+        ./home/default.nix
+        nix-index-database.homeModules.default
+      ];
+    };
   in {
     nixosConfigurations.wsl = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
@@ -76,15 +87,8 @@
       ];
     };
 
-    homeConfigurations.rhel-vm = home-manager.lib.homeManagerConfiguration {
-      inherit pkgs;
-      extraSpecialArgs = { inherit inputs; corporate = true; nixos = false; gui = false; };
-      modules = [
-        sops-nix.homeManagerModules.sops
-        ./home/default.nix
-        nix-index-database.homeModules.default
-      ];
-    };
+    # Standalone Home Manager hosts. Give a new RHEL VM the same config with one line.
+    homeConfigurations.pjjimiso-dev1 = rhel-vm;
 
     packages.x86_64-linux.bootdev = pkgs.callPackage ./pkgs/bootdev.nix { src = inputs.bootdev-src; };
     packages.x86_64-linux.ccstatusline = pkgs.callPackage ./pkgs/ccstatusline.nix { };
