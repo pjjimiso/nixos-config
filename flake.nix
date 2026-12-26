@@ -67,10 +67,7 @@
       system = "x86_64-linux";
       specialArgs = { inherit inputs; };
       modules = [
-        nix-index-database.nixosModules.default
         nixos-wsl.nixosModules.wsl
-        home-manager.nixosModules.home-manager
-        { home-manager.sharedModules = [ sops-nix.homeManagerModules.sops ]; }
         ./hosts/wsl/configuration.nix
       ];
     };
@@ -79,10 +76,7 @@
       system = "x86_64-linux";
       specialArgs = { inherit inputs; };
       modules = [
-        nix-index-database.nixosModules.default
         nixos-hardware.nixosModules.lenovo-legion-16iax10h
-        home-manager.nixosModules.home-manager
-        { home-manager.sharedModules = [ sops-nix.homeManagerModules.sops ]; }
         ./hosts/legion/configuration.nix
       ];
     };

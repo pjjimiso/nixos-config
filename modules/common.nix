@@ -1,22 +1,25 @@
 { config, pkgs, inputs, ... }:
 
 {
-  imports = [ ./corporate.nix ];
+  imports = [
+    inputs.home-manager.nixosModules.home-manager
+    inputs.nix-index-database.nixosModules.default
+    ./host.nix
+    ./corporate.nix
+  ];
 
   home-manager.useGlobalPkgs = true;
   home-manager.backupFileExtension = "bak";
+  home-manager.sharedModules = [ inputs.sops-nix.homeManagerModules.sops ];
   home-manager.extraSpecialArgs = {
     inherit inputs;
-    inherit (config.host) corporate;
+    inherit (config.host) corporate gui;
     nixos = true;
   };
 
   environment.systemPackages = with pkgs; [
     vim
     xclip
-    chromium
-    obsidian
-    handy
   ];
 
   # Loader for generic prebuilt binaries that npm/pip download (e.g. the
@@ -29,13 +32,6 @@
   # Allow unfree packages (required for NVIDIA drivers pulled in by nixos-hardware
   # and for Obsidian)
   nixpkgs.config.allowUnfree = true;
-
-  nixpkgs.overlays = [
-    (final: prev: {
-      # Get packages from unstable if they aren't in 25.05
-      handy = inputs.nixpkgs-unstable.legacyPackages.${final.system}.handy;
-    })
-  ];
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
