@@ -1,21 +1,31 @@
-{ config, lib, pkgs, ... }:
+{ config, pkgs, ... }:
 
-# Compatibility module for Home Manager 25.05, which predates programs.opencode.
-# Remove this import when upgrading to a release with the upstream module.
-let
-  cfg = config.programs.opencode;
-in
 {
-  options.programs.opencode = {
-    enable = lib.mkEnableOption "OpenCode";
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = pkgs.opencode;
-      description = "OpenCode package to install.";
+  # nixpkgs 25.05's Copilot login hardcodes github.com and cannot reach
+  # the corporate GitHub Enterprise tenant. Use the same V2 pin on every host.
+  home.packages = [ (pkgs.callPackage ../pkgs/opencode.nix { }) ];
+
+  # Link individual files so OpenCode can write cli.json and dependencies
+  # and the corporate Elastic module can add its own agent and plugin.
+  xdg.configFile = {
+    "opencode/opencode.jsonc".source =
+      (pkgs.formats.json { }).generate "opencode.jsonc" {
+        "$schema" = "https://opencode.ai/config.json";
+      };
+
+    "opencode/plugins" = {
+      source = ./opencode/plugins;
+      recursive = true;
     };
+
+    "opencode/agents" = {
+      source = ./opencode/agents;
+      recursive = true;
+    };
+
+    "opencode/AGENTS.md".source = ./opencode/AGENTS.md;
   };
 
-  config = lib.mkIf cfg.enable {
-    home.packages = [ cfg.package ];
-  };
+  home.file.".claude/CLAUDE.md".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.xdg.configHome}/opencode/AGENTS.md";
 }

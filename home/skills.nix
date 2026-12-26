@@ -18,8 +18,7 @@
 #     directory is auto-discovered.
 #
 # Skills that should only exist on the corp network go in `corporateSkills`.
-# elastic-agent's skills are linked from its clone (see ./elastic-agent.nix) by
-# `elasticAgentSkills`.
+# Other modules can contribute skills through `agentSkills.extraSources`.
 let
   # name -> source for every skill subdirectory of `dir` (README.md etc. ignored).
   skillsIn = dir:
@@ -46,19 +45,19 @@ let
 
   localSkills = lib.optionalAttrs (builtins.pathExists ./skills) (skillsIn ./skills);
 
-  # Out-of-store links into the elastic-agent clone, so they follow its checkout.
-  elasticAgentSkills = lib.optionalAttrs corporate
-    (lib.genAttrs [ "elastic-triage" "query-lamas" ] (name:
-      config.lib.file.mkOutOfStoreSymlink
-        "${config.home.sessionVariables.ELASTIC_AGENT_DIR}/skills/${name}"));
-
   allSkills = mattpocockSkills // extraSkills // corporateSkills // localSkills
-    // elasticAgentSkills;
+    // config.agentSkills.extraSources;
 
   agentsDir = "${config.home.homeDirectory}/.agents/skills";
 in
 {
-  home.file =
+  options.agentSkills.extraSources = lib.mkOption {
+    type = lib.types.attrsOf lib.types.path;
+    default = { };
+    description = "Skill directories by name. These take precedence over discovered skills.";
+  };
+
+  config.home.file =
     lib.mapAttrs' (name: source:
       lib.nameValuePair ".agents/skills/${name}" { inherit source; }) allSkills
     // lib.mapAttrs' (name: _:

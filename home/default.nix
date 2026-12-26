@@ -48,52 +48,13 @@ in
   sops.age.keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
   sops.defaultSopsFile = ../secrets/secrets.yaml;
 
-  # Opencode V2
-  programs.opencode = {
-    enable = true;
-    package = pkgs.callPackage ../pkgs/opencode.nix { };
-  };
-
-  xdg.configFile."opencode/plugins" = {
-    source = ./opencode/plugins;
-    recursive = true;
-  };
-
-  # Opencode Agents
-  xdg.configFile."opencode/agents" = {
-    source = ./opencode/agents;
-    recursive = true;
-  };
-
   # Corp ssh config comes from flake input `corp-dotfiles`
   home.file.".ssh/config" = lib.mkIf corporate {
     source = "${inputs.corp-dotfiles}/.ssh/config";
   };
 
-  # Link ~/.claude/CLAUDE.md to ~/.config/opencode/AGENTS.md for Claude Code
-  xdg.configFile."opencode/AGENTS.md".source = ./opencode/AGENTS.md;
-  home.file.".claude/CLAUDE.md".source =
-    config.lib.file.mkOutOfStoreSymlink "${config.xdg.configHome}/opencode/AGENTS.md";
-
   # npm's default prefix is the read-only nix store, so here's a writable one
   home.sessionPath = [ "${config.home.homeDirectory}/.npm-global/bin" ];
-
-  # Agent skills are installed into ~/.agents/skills by ./skills.nix
-  # Also symlinks to ~/.claude/skills for Claude Code
-
-  # opencode still writes package.json and node_modules into this directory itself
-  home.file.".config/opencode/opencode.jsonc".source =
-    (pkgs.formats.json { }).generate "opencode.jsonc" ({
-      "$schema" = "https://opencode.ai/config.json";
-    } // lib.optionalAttrs corporate {
-      # Xymon MCP server, built in place from ~/Projects/rosetta
-      mcp.rosetta = {
-        type = "local";
-        command = [ "${config.home.homeDirectory}/Projects/rosetta/rosetta" ];
-        enabled = true;
-        environment.ROSETTA_XYMON_HOST = "xymon.intel.com";
-      };
-    });
 
   # ccstatusline's widget layout - the `statusLine` command lives in
   # ~/.claude/settings.json

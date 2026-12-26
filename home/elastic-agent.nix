@@ -13,10 +13,15 @@ let
   link = path: config.lib.file.mkOutOfStoreSymlink "${cloneDir}/${path}";
 in
 lib.mkIf corporate {
-  # Read by the agent's shell commands, the plugin and ./skills.nix. The OpenCode
+  # Read by the agent's shell commands and the plugin. The OpenCode
   # service inherits it only when started from a shell that has it.
   home.sessionVariables.ELASTIC_AGENT_DIR = cloneDir;
 
   xdg.configFile."opencode/agents/elastic.md".source = link "opencode/agents/elastic.md";
   xdg.configFile."opencode/plugins/elastic-mcp".source = link "opencode/plugins/elastic-mcp";
+
+  agentSkills.extraSources = {
+    elastic-triage = link "skills/elastic-triage";
+    query-lamas = link "skills/query-lamas";
+  };
 }

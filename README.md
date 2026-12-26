@@ -13,8 +13,11 @@ nixos-config/
 ├── home/
 │   ├── default.nix               # Shared Home Manager settings and imports
 │   ├── bash.nix                  # Shell aliases, functions and zoxide
+│   ├── elastic-agent.nix         # Corporate Elastic agent, plugin and skill sources
 │   ├── git.nix                   # Git settings and GitHub authentication
+│   ├── opencode.nix              # Pinned OpenCode, config, agents and plugins
 │   ├── packages.nix              # Personal tools shared by all hosts
+│   ├── skills.nix                # Shared skills for OpenCode and Claude Code
 │   └── tmux.nix                  # tmux config, scripts, TPM and SSH login hook
 └── hosts/
     ├── wsl/

@@ -31,11 +31,6 @@
 
   nixpkgs.overlays = [
     (final: prev: {
-      # 25.05 ships opencode 0.3.112, which hardcodes github.com in its Copilot auth and
-      # so cannot reach the intel-foundry.ghe.com tenant. Track the upstream 2.x release
-      # instead, packaged from npm in pkgs/opencode.nix.
-      opencode = final.callPackage ../pkgs/opencode.nix { };
-
       # Get packages from unstable if they aren't in 25.05
       handy = inputs.nixpkgs-unstable.legacyPackages.${final.system}.handy;
     })
