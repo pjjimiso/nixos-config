@@ -1,4 +1,4 @@
-// Mirrors the ccstatusline layout configured in ../../../default.nix, so OpenCode's prompt
+// Mirrors the ccstatusline layout configured in ../../../ccstatusline.nix, so OpenCode's prompt
 // footer reads like the Claude Code status line:
 //   Model: Opus 5.5 | llm-wiki | ⎇ main | (+0,-0) | Context: [██░░…] 123k/1.0M (12%) | Cost: $0.06 | Session: Fix login bug
 // Outside a git repo the root, branch, and changes segments collapse into the directory path,

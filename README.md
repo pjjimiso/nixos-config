@@ -11,14 +11,21 @@ nixos-config/
 │   ├── common.nix                # Shared NixOS and Home Manager integration
 │   └── corporate.nix             # Corporate NixOS settings
 ├── home/
-│   ├── default.nix               # Shared Home Manager settings and imports
+│   ├── default.nix               # Core Home Manager settings and shared imports
 │   ├── bash.nix                  # Shell aliases, functions and zoxide
+│   ├── ccstatusline.nix          # Claude Code status line
+│   ├── cinnamon.nix              # Cinnamon keyboard shortcuts
+│   ├── corporate.nix             # Proxy, Intel CAs and SSH config for user tools
 │   ├── elastic-agent.nix         # Corporate Elastic agent, plugin and skill sources
+│   ├── ghostty.nix               # Ghostty terminal
 │   ├── git.nix                   # Git settings and GitHub authentication
-│   ├── opencode.nix              # Pinned OpenCode, config, agents and plugins
+│   ├── neovim.nix                # Neovim, its config clone and language tools
+│   ├── notes.nix                 # Daily-note and note-finder scripts
+│   ├── opencode.nix              # Pinned OpenCode, config, agents, plugins and shell helpers
 │   ├── packages.nix              # Personal tools shared by all hosts
 │   ├── skills.nix                # Shared skills for OpenCode and Claude Code
-│   └── tmux.nix                  # tmux config, scripts, TPM and SSH login hook
+│   ├── tmux.nix                  # tmux config, scripts, TPM and SSH login hook
+│   └── wsl.nix                   # Windows hotkeys, work-notes sync and Obsidian autostart
 └── hosts/
     ├── wsl/
     │   └── configuration.nix     # NixOS WSL (corporate network)
@@ -227,7 +234,7 @@ even when the destination lacks Home Manager. The corporate `dev` function
 uses ordinary SSH inside tmux and requests `main` when run outside tmux.
 
 Edit plugin declarations in `home/tmux/tmux.conf`. Home Manager runs TPM
-after linking that file. Daily-note scripts are managed by `home/daily-notes.nix`.
+after linking that file. Note scripts are managed by `home/notes.nix`.
 
 ## Git HTTPS trust
 

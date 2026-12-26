@@ -1,33 +1,23 @@
 # Flags supplied by NixOS or the standalone Home Manager configuration:
-#   corporate -> Intel network: proxy, corp ssh config, corp MCP servers/skills
+#   corporate -> Corporate network: proxy, corp ssh config, corp MCP servers/skills
 #   nixos     -> false on a non-NixOS host with standalone Nix (e.g. RHEL)
 #   gui       -> false on a headless machine
-{ pkgs, lib, config, inputs, corporate, nixos, gui, ... }:
+{ config, nixos, ... }:
 
-let
-  proxy = import ../lib/corporate-proxy.nix;
-  # WSL trusts the Intel roots system-wide. RHEL needs a user-owned bundle.
-  caBundle = if nixos then "/etc/ssl/certs/ca-bundle.crt" else
-    "${pkgs.cacert.override {
-      extraCertificateFiles = pkgs.callPackage ../pkgs/intel-root-cas.nix { };
-    }}/etc/ssl/certs/ca-bundle.crt";
-  corporateEnv = lib.optionalAttrs corporate {
-    http_proxy = proxy.default;
-    https_proxy = proxy.default;
-    no_proxy = proxy.noProxy;
-    SSL_CERT_FILE = caBundle;
-  };
-in
 {
   imports = [
     ./packages.nix
+    ./corporate.nix
     ./tmux.nix
+    ./notes.nix
     ./bash.nix
     ./git.nix
+    ./neovim.nix
+    ./ghostty.nix
     ./skills.nix
     ./opencode.nix
+    ./ccstatusline.nix
     ./elastic-agent.nix
-    ./daily-notes.nix
   ];
 
   # Fixes XDG_DATA_DIRS, locales, etc. on non-NixOS distros
@@ -37,88 +27,7 @@ in
   home.homeDirectory = "/home/pjjimiso";
   home.stateVersion = "25.05";
 
-  # Clone Neovim config if not already present
-  home.activation.cloneNvimConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (config.lib.git.withNetwork ''
-    if [ ! -d "$HOME/.config/nvim" ]; then
-      ${pkgs.git}/bin/git clone https://github.com/pjjimiso/kickstart.nvim "$HOME/.config/nvim"
-    fi
-  '');
-
   # sops-nix secrets
   sops.age.keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
   sops.defaultSopsFile = ../secrets/secrets.yaml;
-
-  # Corp ssh config comes from flake input `corp-dotfiles`
-  home.file.".ssh/config" = lib.mkIf corporate {
-    source = "${inputs.corp-dotfiles}/.ssh/config";
-  };
-
-  # npm's default prefix is the read-only nix store, so here's a writable one
-  home.sessionPath = [ "${config.home.homeDirectory}/.npm-global/bin" ];
-
-  # ccstatusline's widget layout - the `statusLine` command lives in
-  # ~/.claude/settings.json
-  home.file.".config/ccstatusline/settings.json".source =
-    (pkgs.formats.json { }).generate "ccstatusline-settings.json" {
-      # Upstream bumps this when the settings schema changes
-      version = 4;
-      lines = [
-        [
-          { id = "1"; type = "model"; color = "cyan"; }
-          { id = "2"; type = "separator"; }
-          # git-changes below still say "no git" there -- add the same hide if that bugs you.
-          { id = "3"; type = "git-root-dir"; color = "ansi256:117"; metadata.hide = "no-git"; }   # light blue   #87d7ff
-          { id = "4"; type = "separator"; }
-          { id = "5"; type = "git-branch"; color = "ansi256:120"; }   # light green  #87ff87
-          { id = "6"; type = "separator"; }
-          { id = "7"; type = "git-changes"; color = "ansi256:230"; }   # cream        #ffffd7
-          { id = "8"; type = "separator"; }
-          # "Context: [##--------------] 100k/1.0M (10%)"
-          { id = "9"; type = "context-bar"; color = "yellow"; metadata.display = "progress-short"; }
-          #{ id = "10"; type = "context-percentage"; color = "yellow"; bold = true; rawValue = true; }
-        ]
-        [ ]
-        [ ]
-      ];
-      flexMode = "full";
-      compactThreshold = 60;
-      colorLevel = 2;
-      defaultPaddingSide = "both";
-      inheritSeparatorColors = false;
-      globalBold = false;
-      gitCacheTtlSeconds = 5;
-      terminalWidthCacheTtlSeconds = 5;
-      customCommandCacheTtlSeconds = 0;
-      minimalistMode = false;
-      powerline = {
-        enabled = false;
-        separators = [ "" ];
-        separatorInvertBackground = [ false ];
-        startCaps = [ ];
-        endCaps = [ ];
-        autoAlign = false;
-        continueThemeAcrossLines = false;
-      };
-    };
-
-  programs.ghostty = {
-    enable = gui;
-    settings = {
-      theme = "tokyonight_night";
-      keybind = "shift+insert=paste_from_clipboard";
-    };
-  };
-
-  # Environment variables
-  home.sessionVariables = {
-    EDITOR = "nvim";
-    # npm's default prefix is the read-only nix store, so `npm install -g` fails.
-    # Currently needed for claude-agent-acp, the ACP adapter avante.nvim spawns to
-    # drive Claude Code.
-    NPM_CONFIG_PREFIX = "${config.home.homeDirectory}/.npm-global";
-  } // corporateEnv // lib.optionalAttrs (corporate && !nixos) {
-    NIX_SSL_CERT_FILE = caBundle;
-    REQUESTS_CA_BUNDLE = caBundle;
-    NODE_EXTRA_CA_CERTS = caBundle;
-  };
 }

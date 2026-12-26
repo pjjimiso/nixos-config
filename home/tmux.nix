@@ -5,7 +5,7 @@
 
   # TPM reads the plugin list from the linked tmux.conf and needs these
   # commands on PATH even during the first Home Manager activation.
-  home.activation.installTpm = lib.hm.dag.entryAfter [ "linkGeneration" ] (config.lib.git.withNetwork ''
+  home.activation.installTpm = lib.hm.dag.entryAfter [ "linkGeneration" ] (config.lib.corporate.withNetwork ''
     if [ ! -d "$HOME/.tmux/plugins/tpm" ]; then
       ${pkgs.git}/bin/git clone https://github.com/tmux-plugins/tpm \
         "$HOME/.tmux/plugins/tpm"
@@ -21,21 +21,6 @@
 
   home.file.".local/bin/tmux-ssh-finder.sh" = {
     source = ./tmux/tmux-ssh-finder.sh;
-    executable = true;
-  };
-
-  home.file.".local/bin/note-vaults.sh" = {
-    source = ./tmux/note-vaults.sh;
-    executable = false;
-  };
-
-  home.file.".local/bin/tmux-note-finder.sh" = {
-    source = ./tmux/tmux-note-finder.sh;
-    executable = true;
-  };
-
-  home.file.".local/bin/tmux-note-name-finder.sh" = {
-    source = ./tmux/tmux-note-name-finder.sh;
     executable = true;
   };
 

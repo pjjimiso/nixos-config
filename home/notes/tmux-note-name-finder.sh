@@ -20,7 +20,7 @@ mapfile -t roots < <(note_existing_roots)
 FD='fd --hidden --exclude .git --color=never --full-path'
 
 # The reload bind is a raw shell string, so the roots must be pre-quoted here or
-# a path with spaces (e.g. "OneDrive - Intel") would split into several args.
+# a path with spaces (e.g. "OneDrive - Corp") would split into several args.
 roots_q=""
 for r in "${roots[@]}"; do
   roots_q+=" $(printf '%q' "$r")"
