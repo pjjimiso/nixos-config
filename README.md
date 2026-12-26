@@ -9,7 +9,8 @@ nixos-config/
 ├── flake.nix                     # Flake inputs/outputs
 ├── modules/
 │   ├── common.nix                # Shared NixOS and Home Manager integration
-│   └── corporate.nix             # Corporate NixOS settings
+│   ├── corporate.nix             # Corporate NixOS settings
+│   └── host.nix                  # Per-host options (`host.corporate`, `host.gui`)
 ├── home/
 │   ├── default.nix               # Core Home Manager settings and shared imports
 │   ├── bash.nix                  # Shell aliases, functions and zoxide
@@ -50,10 +51,10 @@ independent flags describe its Home Manager environment:
 | `wsl` | NixOS on WSL | true | true | true |
 | `pjjimiso-dev1` | Headless RHEL VM (`rhel-vm` config) | true | false | false |
 
-On NixOS, set `host.corporate` once in `hosts/<host>/configuration.nix`.
-It controls the system proxy, Intel roots, corporate hostname and Podman.
-`modules/common.nix` passes the same value to Home Manager as `corporate`
-and sets `nixos = true`. Each host selects `gui` independently.
+On NixOS, set `host.corporate` and `host.gui` in
+`hosts/<host>/configuration.nix`. `modules/common.nix` passes both to Home
+Manager and sets `nixos = true`. `host.corporate` also controls the system
+proxy, Intel roots, corporate hostname and Podman.
 
 RHEL VMs share the `rhel-vm` config in `flake.nix`, which sets all three
 flags. This standalone Home Manager configuration only manages user
@@ -303,7 +304,8 @@ If `gh auth status` reports a `gho_*` token, that came from an interactive
 
 ## Adding a new host
 
-1. Create `hosts/<hostname>/configuration.nix`
+1. Create `hosts/<hostname>/configuration.nix`. Import `modules/common.nix` and
+   set `networking.hostName`, `host.corporate` and `host.gui`
 2. For physical machines, generate hardware config on the device and save it to
    `hosts/<hostname>/hardware.nix`:
    ```bash

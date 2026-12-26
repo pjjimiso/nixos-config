@@ -2,6 +2,7 @@
   imports = [ ../../modules/common.nix ];
 
   host.corporate = true;
+  host.gui = true;
 
   networking.hostName = "wsl";
 
@@ -18,7 +19,6 @@
   # and things writing to XDG_RUNTIME_DIR fail until the user logs in.
   users.users.pjjimiso.linger = true;
 
-  home-manager.extraSpecialArgs.gui = true;
   home-manager.users.pjjimiso.imports = [
     ../../home/default.nix
     ../../home/wsl.nix

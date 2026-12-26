@@ -29,5 +29,8 @@
     (pkgs.callPackage ../pkgs/bootdev.nix { src = inputs.bootdev-src; })
   ] ++ lib.optionals gui [
     bitwarden
+    chromium
+    obsidian
+    inputs.nixpkgs-unstable.legacyPackages.${pkgs.system}.handy # not in 25.05
   ];
 }

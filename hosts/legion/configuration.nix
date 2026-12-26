@@ -8,6 +8,7 @@
   ];
 
   host.corporate = false;
+  host.gui = true;
 
   # Bootloader
   boot.loader.systemd-boot.enable = true;
@@ -46,7 +47,6 @@
     extraGroups = [ "wheel" "networkmanager" "docker" ];
   };
 
-  home-manager.extraSpecialArgs.gui = true;
   home-manager.users.pjjimiso.imports = [
     ../../home/default.nix
     ../../home/cinnamon.nix
