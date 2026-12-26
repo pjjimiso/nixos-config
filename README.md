@@ -17,7 +17,8 @@ nixos-config/
     │   └── configuration.nix     # NixOS WSL (corporate network)
     └── legion/
         ├── configuration.nix     # Lenovo Legion laptop (Cinnamon desktop)
-        └── hardware.nix          # Hardware-specific config (generated on device)
+        ├── hardware.nix          # Hardware-specific config (generated on device)
+        └── nvidia.nix            # Graphics, pinned NVIDIA driver and PRIME settings
 ```
 
 ## Environments and hosts
