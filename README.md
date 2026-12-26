@@ -78,6 +78,22 @@ After that, gh should authenticate automatically on every login. See
 
 ## Usage
 
+### One-time OpenCode database migration
+
+On each host using `opencode2.db`, close all OpenCode clients. From a regular
+terminal in this repo, run as your own user **before switching** to this revision:
+
+```bash
+opencode service stop
+./scripts/migrate-opencode-db.py
+```
+
+The script verifies a SQLite backup at `opencode.db` and keeps `opencode2.db`.
+If it fails or finds an existing destination, stop and inspect both databases.
+After success, switch the host configuration below before reopening OpenCode.
+From a fresh shell without `OPENCODE_DB`, run `opencode session list` in a
+known project. The old database only contains history up to the migration.
+
 ### NixOS machines
 
 Rebuild WSL
