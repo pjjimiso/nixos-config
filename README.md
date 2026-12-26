@@ -48,16 +48,16 @@ independent flags describe its Home Manager environment:
 |------|-------------------------|-------------|---------|-------|
 | `legion` | Lenovo Legion with Cinnamon | false | true | true |
 | `wsl` | NixOS on WSL | true | true | true |
-| `rhel-vm` | Headless RHEL VM | true | false | false |
+| `pjjimiso-dev1` | Headless RHEL VM (`rhel-vm` config) | true | false | false |
 
 On NixOS, set `host.corporate` once in `hosts/<host>/configuration.nix`.
 It controls the system proxy, Intel roots, corporate hostname and Podman.
 `modules/common.nix` passes the same value to Home Manager as `corporate`
 and sets `nixos = true`. Each host selects `gui` independently.
 
-The RHEL VM sets all three flags in `flake.nix`. Its standalone Home Manager
-configuration only manages user settings; the system and Nix daemon proxy
-are configured separately.
+RHEL VMs share the `rhel-vm` config in `flake.nix`, which sets all three
+flags. This standalone Home Manager configuration only manages user
+settings; the system and Nix daemon proxy are configured separately.
 
 Home Manager installs GCC, GNU Make, Go, Python 3, ripgrep, fd, fzf, jq and
 comma for `pjjimiso` on all three hosts.
@@ -208,7 +208,7 @@ One-time setup, in order:
 Then apply the profile (`-b backup` moves aside the existing `~/.bashrc` etc.):
 
 ```bash
-nix run home-manager/release-25.05 -- switch --flake ~/nixos-config#rhel-vm -b backup
+nix run home-manager/release-25.05 -- switch --flake ~/nixos-config#pjjimiso-dev1 -b backup
 ```
 
 Open a new shell to pick up the session variables (proxy, CA bundle). Later
@@ -230,7 +230,8 @@ The socket also selects the status bar position and the session save directory.
 
 On Legion and WSL, `modules/common.nix` also requests remote tmux for
 outgoing SSH shell sessions, except on hosts matching `*uts*`. This works
-even when the destination lacks Home Manager. The corporate `dev` function
+even when the destination lacks Home Manager. The corporate `dev [host]` function
+connects to the default box in `lib/dev-box.nix` unless given a host. It
 uses ordinary SSH inside tmux and requests `main` when run outside tmux.
 
 Edit plugin declarations in `home/tmux/tmux.conf`. Home Manager runs TPM
@@ -239,7 +240,7 @@ after linking that file. Note scripts are managed by `home/notes.nix`.
 ## Git HTTPS trust
 
 Git verifies HTTPS certificates by default. Legion uses the system trust
-store. WSL adds Intel roots to the system store, and `rhel-vm` uses a
+store. WSL adds Intel roots to the system store, and RHEL VMs use a
 Home Manager CA bundle containing public and Intel roots. The corporate
 proxy and CA settings also reach `gh-auth` and the Neovim and tmux
 downloads during activation, before the first login shell.
@@ -309,3 +310,14 @@ If `gh auth status` reports a `gho_*` token, that came from an interactive
    nixos-generate-config --show-hardware-config > hosts/<hostname>/hardware.nix
    ```
 3. Add the host to `flake.nix` under `nixosConfigurations`
+
+For another RHEL VM, e.g. `pjjimiso-dev2`:
+
+1. Add one line to `flake.nix`:
+   ```nix
+   homeConfigurations.pjjimiso-dev2 = rhel-vm;
+   ```
+2. Follow [RHEL VM setup](#rhel-vm-standalone-home-manager) on the VM, using
+   `#pjjimiso-dev2` in the switch command.
+3. Connect with `dev pjjimiso-dev2`. To make it the default, change `default`
+   in `lib/dev-box.nix`.

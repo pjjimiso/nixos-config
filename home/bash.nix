@@ -1,5 +1,8 @@
 { lib, corporate, ... }:
 
+let
+  devBox = import ../lib/dev-box.nix;
+in
 {
   programs.bash = {
     enable = true;
@@ -7,16 +10,18 @@
     historyControl = [ "ignoredups" ];
 
     initExtra = lib.optionalString corporate ''
-      # dev: ssh to the dev box and attach its tmux. Inside local tmux, plain ssh
+      # dev [host]: ssh to a dev box and attach its tmux. The default host is set
+      # in lib/dev-box.nix. Inside local tmux, plain ssh
       # gets the nested `ssh`-socket session (prefix C-s, see tmux.nix). Outside tmux,
       # attach the default `main` session (prefix C-a). `bash -lc` loads the login
       # profile so ~/.nix-profile/bin is on PATH for tmux and its plugins.
       dev() {
+        local host="''${1:-${devBox.default}}.${devBox.domain}"
         if [[ -n "''${TMUX:-}" ]]; then
-          ssh pjjimiso-dev1.ltdauto.intel.com
+          ssh "$host"
         else
           ssh -t -o RemoteCommand='bash -lc "tmux -2 new-session -A -s main"' \
-            pjjimiso-dev1.ltdauto.intel.com
+            "$host"
         fi
       }
     '';
