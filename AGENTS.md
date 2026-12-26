@@ -45,6 +45,16 @@ Enable the module in `hosts/legion/configuration.nix`:
 }
 ```
 
+## Upstream Bug & Package Troubleshooting
+Before writing custom overlays, `overrideAttrs` patches, or local workarounds for a broken package or module, always check upstream first:
+
+1. **Check Merged Fixes:** Search `NixOS/nixpkgs` (`master` and `nixos-unstable` branches) or the upstream repository to see if the bug is already fixed.
+2. **Check Open PRs & Issues:** Search open pull requests and issues in `NixOS/nixpkgs` (or `home-manager` / the upstream repo) for existing fixes or workarounds.
+3. **Prefer Upstream Pulls Over Patches:** 
+   - If the fix is already in `unstable`, pull the package from your `unstable` flake input rather than patching it locally.
+   - If the fix is in an unmerged PR, reference or fetch that PR's patch/commit rather than writing one from scratch.
+4. **Document Temporary Workarounds:** If no upstream fix exists and a local overlay/patch is strictly necessary, add a comment linking to the relevant upstream GitHub issue/PR so it can be cleanly removed later.
+
 ## Home Manager
 - Organize configuration by application or functionality, with one module per concern (e.g. `home/bash.nix`, `home/git.nix`, `home/tmux.nix`).
 - Keep `home/default.nix` focused on imports and core Home Manager settings.
