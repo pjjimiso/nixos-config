@@ -2,6 +2,7 @@
 - Name `nixosConfigurations` and `homeConfigurations` outputs after actual
   machines or installations. Set `corporate`, `nixos` and `gui` independently
   for each host.
+- Keep comments within flake and configuration files very brief. 
 
 ## NixOS
 - Shared system settings go in `modules/common.nix`.
