@@ -7,44 +7,9 @@
 ## NixOS
 - Shared system settings go in `modules/common.nix`.
 - Host-specific system settings go in `hosts/<host>/configuration.nix`.
-- For complex configurations, put them into separate module files and then import them instead of cluttering `configuration.nix`. For example: 
-
-Create `hosts/legion/nvidia.nix` with nvidia settings:
-```nix
-{ config, lib, pkgs, ... }:
-
-{
-  services.xserver.videoDrivers = [ "nvidia" ];
-
-  hardware.nvidia = {
-    modesetting.enable = true;
-    dynamicBoost.enable = true;
-    powerManagement.enable = false;
-    open = true;
-    nvidiaSettings = true;
-
-    prime = {
-      offload.enable = lib.mkForce false;
-      sync.enable = true;
-    };
-  };
-}
-```
-
-Enable the module in `hosts/legion/configuration.nix`:
-```nix
-{ config, lib, pkgs, ... }:
-
-{
-  imports = [
-    ./hardware.nix
-    ./nvidia.nix
-    ../../modules/common.nix
-  ];
-
-  # Remaining system configuration
-}
-```
+- Put complex configurations in separate module files and import them instead of
+  cluttering `configuration.nix`. For example, `hosts/legion/configuration.nix`
+  imports `hosts/legion/nvidia.nix`.
 
 ## Upstream Bug & Package Troubleshooting
 Before writing custom overlays, `overrideAttrs` patches, or local workarounds for a broken package or module, always check upstream first:
@@ -84,5 +49,13 @@ Before writing custom overlays, `overrideAttrs` patches, or local workarounds fo
   - NixOS: `nix eval --raw .#nixosConfigurations.legion.config.system.build.toplevel.drvPath`
   - Standalone Home Manager: `nix eval --raw .#homeConfigurations.pjjimiso-dev1.activationPackage.drvPath`
   - Package: `nix eval --raw .#packages.x86_64-linux.bootdev.drvPath`
+- `wsl` and the RHEL VMs need the `corp-dotfiles` input, which is only reachable
+  from the corporate network. Elsewhere, evaluate them with a stub and say so
+  when reporting:
+  ```bash
+  stub=$(mktemp -d) && mkdir "$stub/.ssh" && touch "$stub/.ssh/config"
+  nix eval --raw --no-write-lock-file --override-input corp-dotfiles "path:$stub" \
+    .#nixosConfigurations.wsl.config.system.build.toplevel.drvPath
+  ```
 - Report any failed or skipped checks. `nix eval` verifies evaluation;
   use `nix build` to confirm a build succeeds.

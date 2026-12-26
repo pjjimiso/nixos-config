@@ -10,8 +10,6 @@
   wsl.defaultUser = "pjjimiso";
   wsl.wslConf.network.generateHosts = false;
 
-  nixpkgs.config.allowUnfree = true;
-
   users.users.pjjimiso.extraGroups = [ "docker" ];
 
   # Lingering starts user@1000.service at boot and creates the runtime dir which this
