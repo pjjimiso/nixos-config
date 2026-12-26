@@ -1,11 +1,11 @@
-{ config, lib, corporate ? false, ... }:
+{ config, lib, corporate, ... }:
 
 # elastic-agent (mfg-github pjjimiso/elastic-agent): the `elastic` OpenCode agent
 # and the plugin that registers one Elasticsearch MCP server per cluster, linked
 # from a clone outside the store so `git pull` there takes effect without a
 # rebuild. Its skills are linked by ./skills.nix. The clone also holds the
 # gitignored key file (.env). The MCP servers need rootless podman
-# (virtualisation.podman in hosts/wsl; the distro's podman on non-NixOS).
+# (modules/corporate.nix on NixOS; the distro's podman on non-NixOS).
 #
 # Bootstrap: see README.md, "elastic-agent (corporate)".
 let

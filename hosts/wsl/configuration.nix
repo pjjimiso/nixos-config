@@ -1,7 +1,7 @@
-{ config, lib, pkgs, inputs, ... }:
-
 {
   imports = [ ../../modules/common.nix ];
+
+  host.corporate = true;
 
   wsl.enable = true;
   wsl.defaultUser = "pjjimiso";
@@ -11,24 +11,13 @@
 
   users.users.pjjimiso.extraGroups = [ "docker" ];
 
-  # Rootless podman (and /etc/containers/policy.json) for elastic-agent's Cluster
-  # MCP servers; see home/elastic-agent.nix.
-  virtualisation.podman.enable = true;
-
   # Lingering starts user@1000.service at boot and creates the runtime dir which this
   # config relies on. Without it, sometimes /run/user/1000 doesn't get created at boot 
   # and things writing to XDG_RUNTIME_DIR fail until the user logs in.
   users.users.pjjimiso.linger = true;
 
-  networking.proxy.default = "http://proxy-chain.intel.com:912";
-  networking.proxy.noProxy = "127.0.0.1,localhost,intel.com";
-
-  home-manager.extraSpecialArgs = { inherit inputs; corporate = true; nixos = true; gui = true; };
-  home-manager.useGlobalPkgs = true;
-
-  security.pki.certificateFiles = pkgs.callPackage ../../pkgs/intel-root-cas.nix { };
-  
-  home-manager.users.pjjimiso = { pkgs, ... }:
+  home-manager.extraSpecialArgs.gui = true;
+  home-manager.users.pjjimiso = { pkgs, lib, corporate, ... }:
   let 
       worknotesSync = pkgs.writeShellApplication {
         name = "worknotes-sync";
@@ -53,12 +42,12 @@
         "/mnt/c/win32yank/"
       ];
 
-      systemd.user.services.worknotes-sync = {
+      systemd.user.services.worknotes-sync = lib.mkIf corporate {
         Unit.Description = "Mirror ~/work_notes to Intel OneDrive";
         Service = { Type = "oneshot"; ExecStart = "${worknotesSync}/bin/worknotes-sync"; };
       };
 
-      systemd.user.timers.worknotes-sync = {
+      systemd.user.timers.worknotes-sync = lib.mkIf corporate {
         Unit.Description = "work_notes -> Intel OneDrive every 5 minutes";
         Timer = { OnBootSec = "2min"; OnUnitActiveSec = "5min"; Persistent = true; };
         Install.WantedBy = [ "timers.target" ];

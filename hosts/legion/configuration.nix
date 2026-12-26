@@ -1,4 +1,4 @@
-{ pkgs, inputs, ... }:
+{ pkgs, ... }:
 
 {
   imports = [
@@ -6,6 +6,8 @@
     ./nvidia.nix
     ../../modules/common.nix
   ];
+
+  host.corporate = false;
 
   # Bootloader
   boot.loader.systemd-boot.enable = true;
@@ -43,8 +45,7 @@
     extraGroups = [ "wheel" "networkmanager" "docker" ];
   };
 
-  home-manager.useGlobalPkgs = true;
-  home-manager.extraSpecialArgs = { inherit inputs; corporate = false; nixos = true; gui = true; };
+  home-manager.extraSpecialArgs.gui = true;
   home-manager.backupFileExtension = ".bak";
   home-manager.users.pjjimiso.imports = [
     ../../home/default.nix

@@ -8,9 +8,11 @@ Personal NixOS and home-manager configuration using [Nix Flakes](https://nixos.w
 nixos-config/
 ├── flake.nix                     # Flake inputs/outputs
 ├── modules/
-│   └── common.nix                # Shared system packages and Nix settings
+│   ├── common.nix                # Shared NixOS and Home Manager integration
+│   └── corporate.nix             # Corporate NixOS settings
 ├── home/
 │   ├── default.nix               # Shared Home Manager settings and imports
+│   ├── git.nix                   # Git settings and GitHub authentication
 │   └── packages.nix              # Personal tools shared by all hosts
 └── hosts/
     ├── wsl/
@@ -36,8 +38,14 @@ independent flags describe its Home Manager environment:
 | `wsl` | NixOS on WSL | true | true | true |
 | `rhel-vm` | Headless RHEL VM | true | false | false |
 
-NixOS hosts pass these flags in `hosts/<host>/configuration.nix`.
-The RHEL VM uses standalone Home Manager and sets them in `flake.nix`.
+On NixOS, set `host.corporate` once in `hosts/<host>/configuration.nix`.
+It controls the system proxy, Intel roots, corporate hostname and Podman.
+`modules/common.nix` passes the same value to Home Manager as `corporate`
+and sets `nixos = true`. Each host selects `gui` independently.
+
+The RHEL VM sets all three flags in `flake.nix`. Its standalone Home Manager
+configuration only manages user settings; the system and Nix daemon proxy
+are configured separately.
 
 Home Manager installs GCC, GNU Make, Go, Python 3, ripgrep, fd, fzf, jq and
 comma for `pjjimiso` on all three hosts.
@@ -186,6 +194,14 @@ Clone nvim config manually:
 git clone https://github.com/pjjimiso/kickstart.nvim ~/.config/nvim
 ```
 
+## Git HTTPS trust
+
+Git verifies HTTPS certificates by default. Legion uses the system trust
+store. WSL adds Intel roots to the system store, and `rhel-vm` uses a
+Home Manager CA bundle containing public and Intel roots. The corporate
+proxy and CA settings also reach `gh-auth` and the Neovim and tmux
+downloads during activation, before the first login shell.
+
 ## GitHub PAT (SOPS)
 
 The GitHub PAT is stored encrypted in `secrets/secrets.yaml` under the
@@ -196,8 +212,8 @@ The GitHub PAT is stored encrypted in `secrets/secrets.yaml` under the
 | Encrypted secret | `secrets/secrets.yaml` (`github_pat`) |
 | Age private key | `~/.config/sops/age/keys.txt` (from Bitwarden, see bootstrap) |
 | Recipients | `.sops.yaml` |
-| Secret declaration | `home/default.nix` (`sops.secrets.github_pat`) |
-| Consumer | `gh-auth.service` user unit in `home/default.nix` |
+| Secret declaration | `home/git.nix` (`sops.secrets.github_pat`) |
+| Consumer | `gh-auth.service` user unit in `home/git.nix` |
 
 On login, `gh-auth.service` pipes the decrypted PAT into
 `gh auth login --with-token`.

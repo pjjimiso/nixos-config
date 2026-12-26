@@ -1,20 +1,37 @@
-# Flags (set via extraSpecialArgs; every config must pass all three --
-# the module system ignores `? default` for missing args):
+# Flags supplied by NixOS or the standalone Home Manager configuration:
 #   corporate -> Intel network: proxy, corp ssh config, corp MCP servers/skills
 #   nixos     -> false on a non-NixOS host with standalone Nix (e.g. RHEL)
 #   gui       -> false on a headless machine
-{ pkgs, lib, config, inputs, corporate ? false, nixos ? true, gui ? true, ... }:
+{ pkgs, lib, config, inputs, corporate, nixos, gui, ... }:
 
 let
-  corporateProxy = {
-    http_proxy = "http://proxy-chain.intel.com:912";
-    https_proxy = "http://proxy-chain.intel.com:912";
-    no_proxy = "127.0.0.1,localhost,intel.com";
+  proxy = import ../lib/corporate-proxy.nix;
+  # WSL trusts the Intel roots system-wide. RHEL needs a user-owned bundle.
+  caBundle = if nixos then "/etc/ssl/certs/ca-bundle.crt" else
+    "${pkgs.cacert.override {
+      extraCertificateFiles = pkgs.callPackage ../pkgs/intel-root-cas.nix { };
+    }}/etc/ssl/certs/ca-bundle.crt";
+  corporateEnv = lib.optionalAttrs corporate {
+    http_proxy = proxy.default;
+    https_proxy = proxy.default;
+    no_proxy = proxy.noProxy;
+    SSL_CERT_FILE = caBundle;
   };
+
+  # Activation runs before shell startup. Scope exports to each download.
+  withGitNetwork = script: if !corporate then script else ''
+    (
+      ${lib.concatStringsSep "\n" (lib.mapAttrsToList
+        (name: value: "export ${name}=${lib.escapeShellArg value}") corporateEnv)}
+      export GIT_SSL_CAINFO="$SSL_CERT_FILE"
+      ${script}
+    )
+  '';
 in
 {
   imports = [
     ./packages.nix
+    ./git.nix
     ./skills.nix
     ./opencode.nix
     ./elastic-agent.nix
@@ -29,54 +46,15 @@ in
   home.stateVersion = "25.05";
 
   # Clone Neovim config if not already present
-  home.activation.cloneNvimConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  home.activation.cloneNvimConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (withGitNetwork ''
     if [ ! -d "$HOME/.config/nvim" ]; then
-      ${pkgs.git}/bin/git clone https://github.com/pjjimiso/kickstart.nvim $HOME/.config/nvim
+      ${pkgs.git}/bin/git clone https://github.com/pjjimiso/kickstart.nvim "$HOME/.config/nvim"
     fi
-  '';
+  '');
 
   # sops-nix secrets
   sops.age.keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
   sops.defaultSopsFile = ../secrets/secrets.yaml;
-  sops.secrets.github_pat = {};
-
-  # Authenticate gh CLI after sops-nix has decrypted the PAT
-  systemd.user.services.gh-auth = {
-    Unit = {
-      Description = "Authenticate gh CLI with GitHub PAT";
-      After = [ "sops-nix.service" ];
-      Requires = [ "sops-nix.service" ];
-    };
-    Service = {
-      Type = "oneshot";
-      # Session variables don't reach systemd user services
-      Environment = lib.optionals corporate
-        (lib.mapAttrsToList (name: value: "${name}=${value}") corporateProxy);
-      # Without --hostname, gh picks the only logged-in host, e.g. mfg-github
-      ExecStart = pkgs.writeShellScript "gh-auth" ''
-        if ! ${pkgs.gh}/bin/gh auth status --hostname github.com &>/dev/null; then
-          ${pkgs.gh}/bin/gh auth login --hostname github.com --with-token < ${config.sops.secrets.github_pat.path}
-        fi
-      '';
-      RemainAfterExit = true;
-    };
-    Install = {
-      WantedBy = [ "default.target" ];
-    };
-  };
-
-  # Git configuration
-  programs.git = {
-    enable = true;
-    userName  = "Patrick Jimison";
-    userEmail = "pat.jimison@gmail.com";
-    extraConfig = {
-      credential.helper = "store";
-      "credential \"https://github.com\"".helper      = [ "" "!gh auth git-credential" ];
-      "credential \"https://gist.github.com\"".helper = [ "" "!gh auth git-credential" ];
-      http.sslverify = "false";
-    };
-  };
 
   # Opencode V2
   programs.opencode = {
@@ -174,14 +152,14 @@ in
 
   # After linkGeneration so tmux.conf (which declares the plugins) is in place on a fresh
   # machine. TPM shells out to tmux, git and awk, which aren't on the activation PATH.
-  home.activation.installTpm = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+  home.activation.installTpm = lib.hm.dag.entryAfter [ "linkGeneration" ] (withGitNetwork ''
     if [ ! -d "$HOME/.tmux/plugins/tpm" ]; then
       ${pkgs.git}/bin/git clone https://github.com/tmux-plugins/tpm \
         "$HOME/.tmux/plugins/tpm"
     fi
     PATH="${lib.makeBinPath [ pkgs.tmux pkgs.git pkgs.gawk ]}:$PATH" \
       "$HOME/.tmux/plugins/tpm/bin/install_plugins" || true
-  '';
+  '');
 
   home.file.".local/bin/tmux-kill-session.sh" = {
     source = ./tmux/tmux-kill-session.sh;
@@ -256,6 +234,7 @@ in
           --prompt "ingest new files in $1"
       }
 
+    '' + lib.optionalString corporate ''
       # dev: ssh to the dev box and attach its tmux. Inside local tmux, plain ssh
       # gets the nested `ssh`-socket session (prefix C-s, see below). Outside tmux,
       # attach the default `main` session (prefix C-a). `bash -lc` loads the login
@@ -269,6 +248,7 @@ in
         fi
       }
 
+    '' + ''
       # Launch tmux on SSH login (see guards above). It runs a separate server on
       # the `ssh` socket; tmux.conf keys off that socket name to use prefix C-s,
       # so nested remote sessions don't collide with local C-a.
@@ -303,28 +283,15 @@ in
   };
 
   # Environment variables
-  home.sessionVariables = lib.mkMerge [
-    {
-      EDITOR = "nvim";
-      # npm's default prefix is the read-only nix store, so `npm install -g` fails.
-      # Currently needed for claude-agent-acp, the ACP adapter avante.nvim spawns to
-      # drive Claude Code.
-      NPM_CONFIG_PREFIX = "${config.home.homeDirectory}/.npm-global";
-    }
-    (lib.mkIf corporate corporateProxy)
-    # A non-NixOS host's trust store may lack the Intel root CAs (and fixing it there
-    # needs root), so point TLS clients at a Mozilla bundle with them added.
-    (lib.mkIf (corporate && !nixos) (
-      let
-        bundle = "${pkgs.cacert.override {
-          extraCertificateFiles = pkgs.callPackage ../pkgs/intel-root-cas.nix { };
-        }}/etc/ssl/certs/ca-bundle.crt";
-      in {
-        SSL_CERT_FILE = bundle;
-        NIX_SSL_CERT_FILE = bundle;
-        REQUESTS_CA_BUNDLE = bundle;
-        NODE_EXTRA_CA_CERTS = bundle;
-      }
-    ))
-  ];
+  home.sessionVariables = {
+    EDITOR = "nvim";
+    # npm's default prefix is the read-only nix store, so `npm install -g` fails.
+    # Currently needed for claude-agent-acp, the ACP adapter avante.nvim spawns to
+    # drive Claude Code.
+    NPM_CONFIG_PREFIX = "${config.home.homeDirectory}/.npm-global";
+  } // corporateEnv // lib.optionalAttrs (corporate && !nixos) {
+    NIX_SSL_CERT_FILE = caBundle;
+    REQUESTS_CA_BUNDLE = caBundle;
+    NODE_EXTRA_CA_CERTS = caBundle;
+  };
 }

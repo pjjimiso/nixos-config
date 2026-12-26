@@ -1,4 +1,4 @@
-{ config, lib, pkgs, inputs, corporate ? false, nixos ? true, ... }:
+{ config, lib, pkgs, inputs, corporate, ... }:
 
 # Agent skills, installed globally so every project on every machine sees them.
 #

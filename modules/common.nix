@@ -1,6 +1,15 @@
-{ config, lib, pkgs, inputs, ... }:
+{ config, pkgs, inputs, ... }:
 
 {
+  imports = [ ./corporate.nix ];
+
+  home-manager.useGlobalPkgs = true;
+  home-manager.extraSpecialArgs = {
+    inherit inputs;
+    inherit (config.host) corporate;
+    nixos = true;
+  };
+
   environment.systemPackages = with pkgs; [
     vim
     xclip
@@ -34,9 +43,7 @@
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
-  networking.hosts = {
-    "127.0.1.1" = [ "nixos.clients.intel.com" "nixos" ];
-  };
+  networking.hosts."127.0.1.1" = [ "nixos" ];
 
   # Running `ssh <host>` creates/attaches to a tmux session on the remote server 
   # Remote sessions are nested and use C-s instead of C-a 
