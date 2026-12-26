@@ -27,13 +27,17 @@ nixos-config/
 │   ├── skills.nix                # Shared skills for OpenCode and Claude Code
 │   ├── tmux.nix                  # tmux config, scripts, TPM and SSH login hook
 │   └── wsl.nix                   # Windows hotkeys, work-notes sync and Obsidian autostart
-└── hosts/
-    ├── wsl/
-    │   └── configuration.nix     # NixOS WSL (corporate network)
-    └── legion/
-        ├── configuration.nix     # Lenovo Legion laptop (Cinnamon desktop)
-        ├── hardware.nix          # Hardware-specific config (generated on device)
-        └── nvidia.nix            # Graphics, pinned NVIDIA driver and PRIME settings
+├── hosts/
+│   ├── wsl/
+│   │   └── configuration.nix     # NixOS WSL (corporate network)
+│   └── legion/
+│       ├── configuration.nix     # Lenovo Legion laptop (Cinnamon desktop)
+│       ├── hardware.nix          # Hardware-specific config (generated on device)
+│       └── nvidia.nix            # Graphics, pinned NVIDIA driver and PRIME settings
+├── lib/                          # Shared values: corporate proxy, default dev box
+├── pkgs/                         # Locally packaged tools and Intel root CAs
+├── scripts/                      # Maintenance scripts
+└── secrets/                      # SOPS-encrypted secrets
 ```
 
 ## Environments and hosts
@@ -85,22 +89,6 @@ After that, gh should authenticate automatically on every login. See
 [GitHub PAT (SOPS)](#github-pat-sops) for rotating the token itself.
 
 ## Usage
-
-### One-time OpenCode database migration
-
-On each host using `opencode2.db`, close all OpenCode clients. From a regular
-terminal in this repo, run as your own user **before switching** to this revision:
-
-```bash
-opencode service stop
-./scripts/migrate-opencode-db.py
-```
-
-The script verifies a SQLite backup at `opencode.db` and keeps `opencode2.db`.
-If it fails or finds an existing destination, stop and inspect both databases.
-After success, switch the host configuration below before reopening OpenCode.
-From a fresh shell without `OPENCODE_DB`, run `opencode session list` in a
-known project. The old database only contains history up to the migration.
 
 ### NixOS machines
 
