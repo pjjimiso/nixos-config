@@ -1,12 +1,22 @@
 { config, lib, pkgs, corporate, nixos, ... }:
 
 let
-  # The user systemd manager may start before the first login shell.
-  ghEnvironment = lib.optionalAttrs corporate (lib.getAttrs [
+  # Both activation and user systemd can run before the first login shell.
+  networkEnv = lib.optionalAttrs corporate (lib.getAttrs [
     "http_proxy" "https_proxy" "no_proxy" "SSL_CERT_FILE"
   ] config.home.sessionVariables);
 in
 {
+  # Scope the proxy and CA settings to each activation-time download.
+  lib.git.withNetwork = script: if !corporate then script else ''
+    (
+      ${lib.concatStringsSep "\n" (lib.mapAttrsToList
+        (name: value: "export ${name}=${lib.escapeShellArg value}") networkEnv)}
+      export GIT_SSL_CAINFO="$SSL_CERT_FILE"
+      ${script}
+    )
+  '';
+
   programs.git = {
     enable = true;
     userName = "Patrick Jimison";
@@ -31,7 +41,7 @@ in
     };
     Service = {
       Type = "oneshot";
-      Environment = lib.mapAttrsToList (name: value: "${name}=${value}") ghEnvironment;
+      Environment = lib.mapAttrsToList (name: value: "${name}=${value}") networkEnv;
       # Without --hostname, gh may pick the internal GitHub host.
       ExecStart = pkgs.writeShellScript "gh-auth" ''
         if ! ${pkgs.gh}/bin/gh auth status --hostname github.com &>/dev/null; then

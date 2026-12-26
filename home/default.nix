@@ -17,20 +17,12 @@ let
     no_proxy = proxy.noProxy;
     SSL_CERT_FILE = caBundle;
   };
-
-  # Activation runs before shell startup. Scope exports to each download.
-  withGitNetwork = script: if !corporate then script else ''
-    (
-      ${lib.concatStringsSep "\n" (lib.mapAttrsToList
-        (name: value: "export ${name}=${lib.escapeShellArg value}") corporateEnv)}
-      export GIT_SSL_CAINFO="$SSL_CERT_FILE"
-      ${script}
-    )
-  '';
 in
 {
   imports = [
     ./packages.nix
+    ./tmux.nix
+    ./bash.nix
     ./git.nix
     ./skills.nix
     ./opencode.nix
@@ -46,7 +38,7 @@ in
   home.stateVersion = "25.05";
 
   # Clone Neovim config if not already present
-  home.activation.cloneNvimConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (withGitNetwork ''
+  home.activation.cloneNvimConfig = lib.hm.dag.entryAfter [ "linkGeneration" ] (config.lib.git.withNetwork ''
     if [ ! -d "$HOME/.config/nvim" ]; then
       ${pkgs.git}/bin/git clone https://github.com/pjjimiso/kickstart.nvim "$HOME/.config/nvim"
     fi
@@ -85,8 +77,6 @@ in
 
   # npm's default prefix is the read-only nix store, so here's a writable one
   home.sessionPath = [ "${config.home.homeDirectory}/.npm-global/bin" ];
-
-  home.file.".config/tmux/tmux.conf".source = ./tmux/tmux.conf;
 
   # Agent skills are installed into ~/.agents/skills by ./skills.nix
   # Also symlinks to ~/.claude/skills for Claude Code
@@ -150,136 +140,12 @@ in
       };
     };
 
-  # After linkGeneration so tmux.conf (which declares the plugins) is in place on a fresh
-  # machine. TPM shells out to tmux, git and awk, which aren't on the activation PATH.
-  home.activation.installTpm = lib.hm.dag.entryAfter [ "linkGeneration" ] (withGitNetwork ''
-    if [ ! -d "$HOME/.tmux/plugins/tpm" ]; then
-      ${pkgs.git}/bin/git clone https://github.com/tmux-plugins/tpm \
-        "$HOME/.tmux/plugins/tpm"
-    fi
-    PATH="${lib.makeBinPath [ pkgs.tmux pkgs.git pkgs.gawk ]}:$PATH" \
-      "$HOME/.tmux/plugins/tpm/bin/install_plugins" || true
-  '');
-
-  home.file.".local/bin/tmux-kill-session.sh" = {
-    source = ./tmux/tmux-kill-session.sh;
-    executable = true;
-  };
-
-  home.file.".local/bin/tmux-ssh-finder.sh" = {
-    source = ./tmux/tmux-ssh-finder.sh;
-    executable = true;
-  };
-
-  home.file.".local/bin/note-vaults.sh" = {
-    source = ./tmux/note-vaults.sh;
-    executable = false;
-  };
-
-  home.file.".local/bin/tmux-note-finder.sh" = {
-    source = ./tmux/tmux-note-finder.sh;
-    executable = true;
-  };
-
-  home.file.".local/bin/tmux-note-name-finder.sh" = {
-    source = ./tmux/tmux-note-name-finder.sh;
-    executable = true;
-  };
-
   programs.ghostty = {
     enable = gui;
     settings = {
       theme = "tokyonight_night";
       keybind = "shift+insert=paste_from_clipboard";
     };
-  };
-
-  # Bash
-  programs.bash = {
-    enable = true;
-    enableCompletion = true;
-    historyControl = [ "ignoredups" ];
-
-    # Launch tmux on SSH login only; local shells start plain (use `ta` to attach).
-    # Guards:
-    #   $- == *i*                 -> interactive shells only.
-    #   -t 1                      -> real terminal (skip pipes/scp/etc.).
-    #   -n $SSH_TTY               -> ssh logins only
-    #   -z $TMUX                  -> don't nest inside an existing tmux
-    #   -z BASH_EXECUTION_STRING  -> skip `bash -lc/-lic '<cmd>'` (i.e. daily-note.sh)
-    initExtra = ''
-      # Print the newest github-copilot/claude-<family>-X.Y model (skips variants like -fast).
-      # $1 = family (sonnet|opus), $2 = fallback if the lookup comes back empty.
-      _latest_claude() {
-        local latest
-        latest=$(opencode models 2>/dev/null \
-          | grep -E "^github-copilot/claude-$1-[0-9]+(\.[0-9]+)*$" \
-          | sort -V | tail -n1)
-        echo "''${latest:-$2}"
-      }
-
-      # ocr <prompt...>: one-shot opencode run on the latest Claude Sonnet.
-      ocr() {
-        opencode run --model "$(_latest_claude sonnet github-copilot/claude-sonnet-5.5)" "$@"
-      }
-
-      # ingest <work|personal>: librarian agent on the latest Claude Opus.
-      ingest() {
-        if [[ $# -ne 1 ]]; then
-          echo "usage: ingest <work|personal>" >&2
-          return 1
-        fi
-        opencode mini --agent librarian \
-          -m "$(_latest_claude opus github-copilot/claude-opus-5.5)" \
-          --prompt "ingest new files in $1"
-      }
-
-    '' + lib.optionalString corporate ''
-      # dev: ssh to the dev box and attach its tmux. Inside local tmux, plain ssh
-      # gets the nested `ssh`-socket session (prefix C-s, see below). Outside tmux,
-      # attach the default `main` session (prefix C-a). `bash -lc` loads the login
-      # profile so ~/.nix-profile/bin is on PATH for tmux and its plugins.
-      dev() {
-        if [[ -n "''${TMUX:-}" ]]; then
-          ssh pjjimiso-dev1.ltdauto.intel.com
-        else
-          ssh -t -o RemoteCommand='bash -lc "tmux -2 new-session -A -s main"' \
-            pjjimiso-dev1.ltdauto.intel.com
-        fi
-      }
-
-    '' + ''
-      # Launch tmux on SSH login (see guards above). It runs a separate server on
-      # the `ssh` socket; tmux.conf keys off that socket name to use prefix C-s,
-      # so nested remote sessions don't collide with local C-a.
-      if [[ $- == *i* ]] && [[ -t 1 ]] && [[ -n "''${SSH_TTY:-}" ]] \
-         && [[ -z "''${TMUX:-}" ]] && [[ -z "''${BASH_EXECUTION_STRING:-}" ]] \
-         && command -v tmux >/dev/null; then
-        exec tmux -L ssh new-session -A -s remote
-      fi
-    '';
-
-    shellAliases = {
-      vim     = "nvim";
-      mux     = "tmuxinator";
-      ls      = "ls --color=auto";
-      ll      = "ls -lA --color";
-      grep    = "grep --color=auto";
-      fgrep   = "fgrep --color=auto";
-      egrep   = "egrep --color=auto";
-      tmux    = "tmux -2";
-      ta      = "tmux -2 new-session -A -s main";
-      python  = "python3";
-      bdshell = "nix shell $HOME/nixos-config#bootdev";
-      ansible_2_8 = "nix-shell -p ansible -I nixpkgs=https://github.com/NixOS/nixpkgs/archive/nixos-19.09.tar.gz";
-    };
-  };
-
-  # Zoxide
-  programs.zoxide = {
-    enable = true;
-    enableBashIntegration = true;
-    options = [ "--cmd cd" ];
   };
 
   # Environment variables

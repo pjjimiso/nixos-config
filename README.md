@@ -12,8 +12,10 @@ nixos-config/
 │   └── corporate.nix             # Corporate NixOS settings
 ├── home/
 │   ├── default.nix               # Shared Home Manager settings and imports
+│   ├── bash.nix                  # Shell aliases, functions and zoxide
 │   ├── git.nix                   # Git settings and GitHub authentication
-│   └── packages.nix              # Personal tools shared by all hosts
+│   ├── packages.nix              # Personal tools shared by all hosts
+│   └── tmux.nix                  # tmux config, scripts, TPM and SSH login hook
 └── hosts/
     ├── wsl/
     │   └── configuration.nix     # NixOS WSL (corporate network)
@@ -193,6 +195,20 @@ Clone nvim config manually:
 ```bash
 git clone https://github.com/pjjimiso/kickstart.nvim ~/.config/nvim
 ```
+
+## SSH and tmux
+
+Local shells start plain. Use `ta` to create or attach to `main` (Ctrl+A).
+Interactive SSH logins start `remote` on a separate `ssh` socket (Ctrl+S).
+The socket also selects the status bar position and the session save directory.
+
+On Legion and WSL, `modules/common.nix` also requests remote tmux for
+outgoing SSH shell sessions, except on hosts matching `*uts*`. This works
+even when the destination lacks Home Manager. The corporate `dev` function
+uses ordinary SSH inside tmux and requests `main` when run outside tmux.
+
+Edit plugin declarations in `home/tmux/tmux.conf`. Home Manager runs TPM
+after linking that file. Daily-note scripts are managed by `home/daily-notes.nix`.
 
 ## Git HTTPS trust
 
