@@ -14,6 +14,7 @@
   boot.loader.efi.canTouchEfiVariables = true;
 
   # Networking
+  networking.hostName = "legion";
   networking.networkmanager.enable = true;
 
   # Cinnamon desktop environment
@@ -46,7 +47,6 @@
   };
 
   home-manager.extraSpecialArgs.gui = true;
-  home-manager.backupFileExtension = ".bak";
   home-manager.users.pjjimiso.imports = [
     ../../home/default.nix
     ../../home/cinnamon.nix

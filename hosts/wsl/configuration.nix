@@ -3,6 +3,8 @@
 
   host.corporate = true;
 
+  networking.hostName = "wsl";
+
   wsl.enable = true;
   wsl.defaultUser = "pjjimiso";
   wsl.wslConf.network.generateHosts = false;
