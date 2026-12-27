@@ -32,6 +32,7 @@ nixos-config/
 │   │   └── configuration.nix     # NixOS WSL (corporate network)
 │   └── legion/
 │       ├── configuration.nix     # Lenovo Legion laptop (Cinnamon desktop)
+│       ├── cinnamon.nix          # Temporary cinnamon-session shutdown fix
 │       ├── hardware.nix          # Hardware-specific config (generated on device)
 │       └── nvidia.nix            # Graphics, pinned NVIDIA driver and PRIME settings
 ├── lib/                          # Shared values: corporate proxy, default dev box

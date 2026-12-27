@@ -3,6 +3,7 @@
 {
   imports = [
     ./hardware.nix
+    ./cinnamon.nix
     ./nvidia.nix
     ../../modules/common.nix
   ];
