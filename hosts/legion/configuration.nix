@@ -107,5 +107,5 @@
   };
 
   # Do not suspend/hibernate when closing laptop lid
-  services.logind.lidSwitch = "ignore";
+  services.logind.settings.Login.HandleLidSwitch = "ignore";
 }
