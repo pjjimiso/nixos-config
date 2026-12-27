@@ -23,14 +23,14 @@
     uv
 
     # External and locally packaged tools
-    inputs.claude-code.packages.${pkgs.system}.default
+    inputs.claude-code.packages.${pkgs.stdenv.hostPlatform.system}.default
     inputs.liftoff.packages.x86_64-linux.default
     util-linux # script provides the pseudo-terminal used by bootdev_run
     (pkgs.callPackage ../pkgs/bootdev.nix { src = inputs.bootdev-src; })
   ] ++ lib.optionals gui [
-    bitwarden
+    bitwarden-desktop
     chromium
     obsidian
-    inputs.nixpkgs-unstable.legacyPackages.${pkgs.system}.handy # not in 25.05
+    inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system}.handy # not in 25.05
   ];
 }

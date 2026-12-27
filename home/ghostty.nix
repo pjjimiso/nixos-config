@@ -4,7 +4,7 @@
   programs.ghostty = {
     enable = gui;
     settings = {
-      theme = "tokyonight_night";
+      theme = "TokyoNight Night";
       keybind = "shift+insert=paste_from_clipboard";
     };
   };

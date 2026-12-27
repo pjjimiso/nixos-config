@@ -3,9 +3,9 @@
 {
   programs.git = {
     enable = true;
-    userName = "Patrick Jimison";
-    userEmail = "pat.jimison@gmail.com";
-    extraConfig = {
+    settings = {
+      user.name = "Patrick Jimison";
+      user.email = "pat.jimison@gmail.com";
       credential.helper = "store";
       "credential \"https://github.com\"".helper = [ "" "!gh auth git-credential" ];
       "credential \"https://gist.github.com\"".helper = [ "" "!gh auth git-credential" ];

@@ -197,7 +197,7 @@ One-time setup, in order:
 Then apply the profile (`-b backup` moves aside the existing `~/.bashrc` etc.):
 
 ```bash
-nix run home-manager/release-25.05 -- switch --flake ~/nixos-config#pjjimiso-dev1 -b backup
+nix run home-manager/release-26.11 -- switch --flake ~/nixos-config#pjjimiso-dev1 -b backup
 ```
 
 Open a new shell to pick up the session variables (proxy, CA bundle). Later
