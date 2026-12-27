@@ -20,16 +20,18 @@
     powerManagement.enable = false;
     powerManagement.finegrained = false;
 
-    # 570.x/575.x cause Xid 109 (CTX SWITCH TIMEOUT) GPU hangs on Blackwell
-    # (RTX 5060) under DXVK/vkd3d. Pin the 595 production driver (version and
-    # hashes from nixpkgs unstable) until the nixpkgs input catches up.
+    # Stay on 595: RTX 50 users report frequent Xid 109 GPU hangs on 620.x, the
+    # nixpkgs default. 595.112.13 fixes CVE-2026-65152. Unpin once 620 is stable:
+    # https://github.com/NVIDIA/open-gpu-kernel-modules/issues/1628
     package = config.boot.kernelPackages.nvidiaPackages.mkDriver {
-      version = "595.99.02";
-      sha256_64bit = "sha256-6HR3lYv3YwcFSTJL1a1slI66btIQ5EAFs+/4SUD24ew=";
-      sha256_aarch64 = "sha256-CCqHZTN2KNOZ4yZp2rDcuRJp9pHfRw47k4m4dWnS/2w=";
-      openSha256 = "sha256-T36x/jx8yQ8l3LFp1rZIrTfcSwbGy8YSAvXOUSptpb4=";
-      settingsSha256 = "sha256-GYCcnxfKPrTCrsmd25sMyzfC5cqJQJx0c31haooyTYM=";
-      persistencedSha256 = "sha256-VyKtF/HdHPQrHHK6opSO69M72LmnGZtauuchj9uuje8=";
+      version = "595.112.13";
+      # NVIDIA did not tag these two for 595.112.13.
+      settingsVersion = "595.112.07";
+      persistencedVersion = "595.112.07";
+      sha256_64bit = "sha256-eGve3LL+5T3KxifNve6aJfysUMesfGYLI5gzTCXMgz8=";
+      openSha256 = "sha256-9n9MVztvpVGfCaJ5trPabAHq0ytU/lWpvaXULnauuW8=";
+      settingsSha256 = "sha256-2bWSou/9J3EojhSRXBol/+yGGu2XZ6EuCptb5qXHM14=";
+      persistencedSha256 = "sha256-cGMEUXN7WPu822zZDLTSu6Owj8VXG4PNmhe9oKqMMKI=";
     };
 
     # Override the hardware preset to use PRIME sync on the hybrid Intel/NVIDIA GPU.
