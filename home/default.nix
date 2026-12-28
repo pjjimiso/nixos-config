@@ -23,6 +23,8 @@
   # Fixes XDG_DATA_DIRS, locales, etc. on non-NixOS distros
   targets.genericLinux.enable = !nixos;
 
+  programs.home-manager.enable = true;
+
   home.username = "pjjimiso";
   home.homeDirectory = "/home/pjjimiso";
   home.stateVersion = "25.05";
