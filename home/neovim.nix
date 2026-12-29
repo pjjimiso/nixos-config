@@ -6,6 +6,7 @@
     gnumake # avante.nvim's build step downloads prebuilt Rust libs via make
     nodejs # needed for GitHub Copilot
     unzip # needed for stylua
+    tree-sitter # nvim-treesitter compiles parsers with it
     lua-language-server
     stylua
     pyright
